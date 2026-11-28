@@ -17,7 +17,7 @@ CHROMIUM=chromium
 apt-cache show chromium >/dev/null 2>&1 || CHROMIUM=chromium-browser
 apt-get install -y --no-install-recommends \
   python3 python3-segno network-manager iw rfkill avahi-daemon curl git \
-  cage "$CHROMIUM" fonts-liberation2 fonts-dejavu-core plymouth python3-cryptography
+  cage "$CHROMIUM" fonts-liberation2 fonts-dejavu-core plymouth python3-cryptography wlr-randr
 [ -x /usr/bin/chromium ] || ln -sf "$(command -v chromium-browser)" /usr/bin/chromium
 
 echo "== Benutzer"

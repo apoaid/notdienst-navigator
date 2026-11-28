@@ -237,7 +237,7 @@ nicht genannt. Möchten Sie nur den Text ohne Effekte, nehmen Sie den Haken bei
 **Sie müssen nichts tun.** Das Gerät
 - lädt jeden Morgen die aktuellen Notdienste,
 - wechselt die Anzeige um 08:00 Uhr von selbst,
-- spielt nachts Updates ein und startet dabei kurz neu (zwischen 03:15 und 04:30 Uhr),
+- spielt nachts Updates ein und startet dabei kurz neu (je Gerät zu einer festen Zeit zwischen 01:30 und 04:30 Uhr),
 - startet sich selbst neu, falls etwas hängt.
 
 **Am besten bleibt das Gerät immer eingesteckt**, auch nachts und am Wochenende. Den

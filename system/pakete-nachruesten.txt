@@ -1,0 +1,3 @@
+# Pakete, die nach der ersten Fassung dazugekommen sind. update.sh installiert sie nachts nach,
+# falls sie auf einem Gerät fehlen. (Neue Pakete außerdem in install.sh eintragen.)
+wlr-randr

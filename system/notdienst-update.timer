@@ -2,8 +2,13 @@
 Description=Notdienst-Navigator – Aktualisierung jede Nacht
 
 [Timer]
-OnCalendar=*-*-* 03:15
-RandomizedDelaySec=45min
+# Jedes Gerät hat seine eigene, feste Zufallszeit zwischen 01:30 und 04:30 Uhr
+# (FixedRandomDelay: aus der Geräte-ID abgeleitet, bleibt also jede Nacht gleich).
+# So verteilen sich Hunderte Geräte über drei Stunden, statt GitHub und die
+# Paketserver gleichzeitig abzufragen.
+OnCalendar=*-*-* 01:30
+RandomizedDelaySec=3h
+FixedRandomDelay=true
 Persistent=false
 
 [Install]

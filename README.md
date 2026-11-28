@@ -122,6 +122,7 @@ oder Mitentwickeln. WLAN-Hotspot, Startbild und Watchdog gibt es dabei natürlic
 4. Im Browser öffnen:
    * <http://localhost:8080/einrichtung> – zuerst Apotheke eintragen und speichern (beim ersten Mal ohne Passwort)
    * <http://localhost:8080/anzeige> – die Daueranzeige; mit F11 im Vollbild, am besten in 1920 × 1080
+   * <http://localhost:8080/anzeige?fx=winter> – mit Jahreszeiten-Effekt (auch `fruehling`, `sommer`, `herbst`)
 
 Zum Zurücksetzen einfach `/tmp/nd` löschen. Der Spenden-Freischaltcode lässt sich nur mit einem
 Code testen, der mit einem der Schlüssel in `notdienst/spende.py` unterschrieben ist.

@@ -32,7 +32,11 @@ LOST_GRACE = 120     # so lange darf das WLAN weg sein, bevor der AP kommt
 AP_FALLBACK = 180    # so lange bleibt der AP an, bevor das WLAN erneut versucht wird
 STATION_IDLE = 120   # nach Abmelden des letzten Handys noch so lange warten
 CONNECT_WAIT = 45
-ONLINE_HOST = ("apothekennotdienste-saarland.de", 443)
+# Internet-Test jede Minute: NICHT gegen den Notdienst-Server der Kammer (250 Geräte x 1440 Tests
+# am Tag sähen dort wie ein Angriff aus), sondern gegen große öffentliche DNS-Dienste, die für
+# Millionen Anfragen gebaut sind. Erreichbar = mindestens einer antwortet; GitHub als Rückfall,
+# falls ein Firmen-Router DNS nach außen sperrt.
+ONLINE_HOSTS = [("1.1.1.1", 53), ("9.9.9.9", 53), ("8.8.8.8", 53), ("github.com", 443)]
 
 
 def sh(*args, timeout=60, check=False):
@@ -104,11 +108,14 @@ class NetMan:
         if time.time() - self.last_online_check < 60:
             return self.online
         self.last_online_check = time.time()
-        try:
-            socket.create_connection(ONLINE_HOST, timeout=6).close()
-            self.online = True
-        except OSError:
-            self.online = False
+        self.online = False
+        for host in ONLINE_HOSTS:
+            try:
+                socket.create_connection(host, timeout=4).close()
+                self.online = True
+                break
+            except OSError:
+                continue
         return self.online
 
     # ---------- Profile ----------

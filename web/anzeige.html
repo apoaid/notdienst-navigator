@@ -77,7 +77,21 @@
   .eigene .dank { margin-top: 10px; font-size: 19px; line-height: 1.35; color: #5b5b5b; background: #fbf3e8;
                   border-radius: 10px; padding: 8px 12px; }
   .eigene .dank .herz { color: var(--rot); }
-  #effekte { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+  /* Jahreszeiten-Effekte: jedes Teilchen ist ein kleines eigenes Bild, das die Grafikeinheit nur
+     verschiebt und dreht (CSS-Animation, transform). Es wird nichts neu gezeichnet, und die Bewegung
+     läuft unabhängig vom übrigen Seitengeschehen (Uhr, Datenabruf) – darum ruckelt nichts. */
+  #effekte { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; contain: strict; }
+  #effekte .fall { position: absolute; top: 0; will-change: transform; animation: fx-fall linear infinite; }
+  #effekte.sommer .fall { animation-name: fx-steig; }
+  #effekte .wiegen { will-change: transform; animation: fx-w1 ease-in-out infinite alternate; }
+  #effekte .wiegen svg { display: block; width: 100%; height: 100%; }
+  @keyframes fx-fall  { from { transform: translate3d(0, -10vh, 0); } to { transform: translate3d(0, 110vh, 0); } }
+  @keyframes fx-steig { from { transform: translate3d(0, 110vh, 0); } to { transform: translate3d(0, -10vh, 0); } }
+  /* feste Varianten statt CSS-Variablen: nur so kann Chromium die Animation ganz der Grafikeinheit geben */
+  @keyframes fx-w0 { from { transform: translate3d(-18px, 0, 0) rotate(-12deg); } to { transform: translate3d(18px, 0, 0) rotate(12deg); } }
+  @keyframes fx-w1 { from { transform: translate3d(-28px, 0, 0) rotate(-25deg); } to { transform: translate3d(28px, 0, 0) rotate(25deg); } }
+  @keyframes fx-w2 { from { transform: translate3d(-38px, 0, 0) rotate(-40deg); } to { transform: translate3d(38px, 0, 0) rotate(40deg); } }
+  @keyframes fx-w3 { from { transform: translate3d(-48px, 0, 0) rotate(-60deg); } to { transform: translate3d(48px, 0, 0) rotate(60deg); } }
   .eigene .fuss { margin-top: 8px; font-size: 21px; color: var(--grau); font-style: italic; }
 
   footer { display: flex; align-items: center; justify-content: space-between; padding: 0 36px;
@@ -131,7 +145,7 @@
 </style>
 </head>
 <body>
-<canvas id="effekte"></canvas>
+<div id="effekte" aria-hidden="true"></div>
 <div id="buehne">
   <header>
     <img src="/static/apotheken-a.svg" alt="">
@@ -186,10 +200,12 @@ function marke(url) {   // ApoAid-Logo, solange keins da ist: Schriftzug
 }
 function km(x) { return x.toFixed(1).replace(".", ","); }
 
-function uhr() {
+function uhr() {   // jede Sekunde geprüft, aber nur bei einer Änderung neu geschrieben (spart Zeichenarbeit)
   const d = new Date();
-  $("#zeit").textContent = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  $("#datum").textContent = `${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]} ${d.getFullYear()}`;
+  const z = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const t = `${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]} ${d.getFullYear()}`;
+  if ($("#zeit").textContent !== z) $("#zeit").textContent = z;
+  if ($("#datum").textContent !== t) $("#datum").textContent = t;
 }
 setInterval(uhr, 1000); uhr();
 
@@ -252,7 +268,7 @@ function zeigeDienst(d) {
     ${d.net.mode === "ap" && d.setup.qr ? `<div class="ap-hinweis"><div class="code">${d.setup.qr}</div>
       <div><b>Einrichtung aktiv</b><br>WLAN: ${esc(d.setup.ssid)}<br>${esc(d.setup.url)}</div></div>` : ""}`;
 
-  effekteSetzen(d.spende && d.spende.effekte ? d.spende.jahreszeit : null);
+  effekteSetzen(FX_TEST || (d.spende && d.spende.effekte ? d.spende.jahreszeit : null));
   $("#buehne").classList.toggle("alarm", !d.data.ok);
   if (!d.data.ok) {
     $("#fuss").innerHTML = `<span class="warn">⚠ ${esc(d.data.warning)} Angezeigt wird der Stand vom ${fmtStand(d.data.fetched_at)} – bitte Internetverbindung des Geräts prüfen.</span>`;
@@ -306,79 +322,75 @@ function zeigeOverlay(d) {
 }
 
 // ---------- Jahreszeiten-Effekte (Dankeschön für Spenden-Apotheken) ----------
-// Wenige, langsame, halbdurchsichtige Teilchen; ~15 Bilder/s, damit der Pi 3 entspannt bleibt.
-const FX = {art: null, teile: [], ctx: null, letzt: 0};
+// Wenige, langsame, halbdurchsichtige Teilchen. Bewegt werden sie nur per CSS-Animation (siehe Stil
+// #effekte); JavaScript legt sie einmal an und tut danach nichts mehr.
+// Zum Ausprobieren: /anzeige?fx=winter (bzw. fruehling, sommer, herbst)
+const FX_TEST = new URLSearchParams(location.search).get("fx");
 const FX_ANZAHL = 22;
-function fxTeil(neu) {
-  const w = innerWidth, h = innerHeight, k = Math.min(w / 1920, h / 1080);
-  return {x: Math.random() * w, y: neu ? -40 * k : Math.random() * h, g: (14 + Math.random() * 18) * k,
-          vy: (18 + Math.random() * 22) * k, vx: (Math.random() - .5) * 10 * k, ph: Math.random() * 6.3,
-          rot: Math.random() * 6.3, vr: (Math.random() - .5) * .8,
-          farbe: ["#d9822b", "#b5531c", "#c9a227", "#8f3b1b"][Math.floor(Math.random() * 4)]};
-}
-function fxZeichnen(c, t) {
-  c.save(); c.translate(t.x, t.y); c.rotate(t.rot);
-  if (FX.art === "winter") {
-    c.globalAlpha = .75; c.fillStyle = "#8fb6dc"; c.font = `${t.g * 1.3}px "DejaVu Sans", sans-serif`;
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("❄", 0, 0);
-  } else if (FX.art === "fruehling") {
-    c.globalAlpha = .7; c.fillStyle = "#f3a5bf";
-    for (let i = 0; i < 5; i++) { c.rotate(1.2566); c.beginPath(); c.ellipse(0, -t.g * .35, t.g * .22, t.g * .36, 0, 0, 6.3); c.fill(); }
-    c.fillStyle = "#f5d36b"; c.beginPath(); c.arc(0, 0, t.g * .12, 0, 6.3); c.fill();
-  } else if (FX.art === "sommer") {   // Pusteblumen-Schirmchen
-    c.globalAlpha = .6; c.strokeStyle = "#a89b78"; c.lineWidth = Math.max(1, t.g * .05);
-    c.beginPath(); c.moveTo(0, t.g * .6); c.lineTo(0, 0); c.stroke();
-    for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * .3; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * t.g * .5, Math.sin(a) * t.g * .5); c.stroke(); }
-  } else {   // Herbst: Blatt
-    c.globalAlpha = .7; c.fillStyle = t.farbe;
-    const L = t.g * .55, B = t.g * .38;   // Blatt mit Spitze und Stiel
-    c.beginPath(); c.moveTo(0, -L);
-    c.bezierCurveTo(B, -L * .5, B, L * .4, 0, L * .7);
-    c.bezierCurveTo(-B, L * .4, -B, -L * .5, 0, -L); c.fill();
-    c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = Math.max(1, t.g * .045);
-    c.beginPath(); c.moveTo(0, -L * .8); c.lineTo(0, L); c.stroke();
-    for (const f of [-.35, 0, .3]) { c.beginPath(); c.moveTo(0, L * f); c.lineTo(B * .55, L * (f - .25)); c.moveTo(0, L * f); c.lineTo(-B * .55, L * (f - .25)); c.stroke(); }
-  }
-  c.restore();
-}
-function fxSchritt(zeit) {
-  if (!FX.art) return;
-  requestAnimationFrame(fxSchritt);
-  const dt = (zeit - FX.letzt) / 1000;
-  if (dt < 0.066) return;           // höchstens 15 Bilder/s
-  FX.letzt = zeit;
-  const cv = $("#effekte"), c = FX.ctx;
-  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
-  c.clearRect(0, 0, cv.width, cv.height);
-  const auf = FX.art === "sommer" ? -0.35 : 1;   // Pusteblumen schweben eher
-  for (const t of FX.teile) {
-    t.ph += dt; t.rot += t.vr * dt;
-    t.y += t.vy * dt * auf; t.x += (t.vx + Math.sin(t.ph) * 12) * dt;
-    if (t.y > cv.height + 50 || t.y < -60 || t.x < -60 || t.x > cv.width + 60) {
-      Object.assign(t, fxTeil(true));
-      if (auf < 0) t.y = cv.height + 40;
-    }
-    fxZeichnen(c, t);
-  }
-}
+const FX_BILD = {
+  winter: () => `<svg viewBox="-50 -50 100 100"><g stroke="#7fa9d6" stroke-width="6" stroke-linecap="round" opacity=".8">${
+    [0, 60, 120].map(w => `<g transform="rotate(${w})"><path d="M0-44V44"/><path d="M0-30l-11-11M0-30l11-11M0 30l-11 11M0 30l11 11"/></g>`).join("")}</g></svg>`,
+  fruehling: () => `<svg viewBox="-50 -50 100 100"><g fill="#f3a5bf" opacity=".8">${
+    [0, 72, 144, 216, 288].map(w => `<ellipse rx="15" ry="24" cy="-22" transform="rotate(${w})"/>`).join("")}</g>
+    <circle r="9" fill="#f5d36b"/></svg>`,
+  sommer: () => `<svg viewBox="-50 -50 100 100"><g stroke="#8c7d55" stroke-width="3.5" stroke-linecap="round" opacity=".85">
+    <path d="M0 48V-4"/>${[-60, -42, -24, -8, 8, 24, 42, 60].map(w => `<path d="M0-4L0-40" transform="rotate(${w} 0 -4)"/>`).join("")}</g>
+    <circle cy="48" r="3" fill="#8a7a55" opacity=".8"/></svg>`,
+  herbst: () => {
+    const f = ["#d9822b", "#b5531c", "#c9a227", "#8f3b1b"][Math.floor(Math.random() * 4)];
+    return `<svg viewBox="-50 -50 100 100"><path d="M0-46C24-24 24 18 0 34C-24 18-24-24 0-46Z" fill="${f}" opacity=".8"/>
+      <g stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none"><path d="M0-36V46"/>
+      <path d="M0-16l12-10M0-16l-12-10M0 4l13-10M0 4l-13-10M0 22l10-8M0 22l-10-8"/></g></svg>`;
+  },
+};
+let FX_ART = null;
 function effekteSetzen(art) {
-  if (art === FX.art) return;
-  const lief = !!FX.art;
-  FX.art = art;
-  const cv = $("#effekte");
-  if (!art) { cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); return; }
-  FX.ctx = cv.getContext("2d");
-  FX.teile = Array.from({length: FX_ANZAHL}, () => fxTeil(false));
-  if (!lief) requestAnimationFrame(fxSchritt);
+  if (!FX_BILD[art]) art = null;
+  if (art === FX_ART) return;
+  FX_ART = art;
+  const box = $("#effekte");
+  box.className = art || "";
+  if (!art) { box.innerHTML = ""; return; }
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const zz = (a, b) => a + Math.random() * (b - a);
+  let html = "";
+  for (let i = 0; i < FX_ANZAHL; i++) {
+    const g = zz(26, 50) * k, fall = zz(22, 40);                 // Größe in px, Sekunden für einen Durchgang
+    const w = art === "sommer" ? Math.floor(zz(0, 2)) : Math.floor(zz(1, 4));   // Schirmchen pendeln nur sanft
+    html += `<div class="fall" style="left:${zz(-2, 98).toFixed(1)}vw;width:${g.toFixed(0)}px;height:${g.toFixed(0)}px;` +
+      `animation-duration:${fall.toFixed(1)}s;animation-delay:-${zz(0, fall).toFixed(1)}s">` +
+      `<div class="wiegen" style="animation-name:fx-w${w};animation-duration:${zz(2.5, 5).toFixed(1)}s;animation-delay:-${zz(0, 5).toFixed(1)}s">${FX_BILD[art]()}</div></div>`;
+  }
+  box.innerHTML = html;
+}
+addEventListener("resize", () => { const a = FX_ART; FX_ART = null; effekteSetzen(a); });
+// Messung für Entwickler: /anzeige?fxmess=1 zeigt oben links Bildrate und Aussetzer der letzten 10 s
+if (new URLSearchParams(location.search).get("fxmess")) {
+  const el = document.createElement("div");
+  el.style.cssText = "position:fixed;left:0;top:0;z-index:9;background:#000;color:#0f0;font:20px monospace;padding:4px 8px";
+  document.body.appendChild(el);
+  let n = 0, vor = 0, max = 0, ruck = 0, start = performance.now();
+  const f = t => { if (vor) { const g = t - vor; max = Math.max(max, g); if (g > 50) ruck++; } vor = t; n++;
+    if (t - start > 10000) { el.textContent = `fps ${(n * 1000 / (t - start)).toFixed(1)} · max ${max.toFixed(0)} ms · Aussetzer ${ruck}`;
+      n = 0; max = 0; ruck = 0; start = t; }
+    requestAnimationFrame(f); };
+  requestAnimationFrame(f);
 }
 
-let letzterModus = null;
+let letzterModus = null, letzteSig = null;
 async function laden() {
   try {
     const d = window.__VORSCHAU || await (await fetch("/api/anzeige", {cache: "no-store"})).json();
     if (letzterModus && letzterModus !== d.mode) location.reload();  // Layout wechselt
     letzterModus = d.mode;
-    if (d.mode === "setup") zeigeSetup(d); else zeigeDienst(d);
+    // Nur neu aufbauen, wenn sich etwas geändert hat (oder der Tag wechselt): Ein Neuaufbau zeichnet
+    // Karten, QR-Codes und Karte komplett neu und hält den Pi 3 jedes Mal ein paar Sekunden auf Trab.
+    const n = d.net || {};
+    const sig = JSON.stringify({...d, now: null, net: [n.mode, n.ssid, n.ip, n.online, n.ap_ssid]}) + new Date().toDateString();
+    if (sig !== letzteSig) {
+      letzteSig = sig;
+      if (d.mode === "setup") zeigeSetup(d); else zeigeDienst(d);
+    }
     zeigeOverlay(d);
   } catch (e) { /* Server kurz weg: alte Anzeige stehen lassen */ }
 }
