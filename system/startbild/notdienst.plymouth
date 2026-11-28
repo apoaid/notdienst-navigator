@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Notdienst-Navigator
+Description=Startbild des Notdienst-Navigators
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/notdienst
+ScriptFile=/usr/share/plymouth/themes/notdienst/notdienst.script

@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notdienst-Navigator – Einrichtung</title>
+<style>
+  :root { --rot: #c8102e; --grau: #666; --hg: #f2efea; --ok: #1a7f37; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--hg);
+         color: #1b1b1b; font-size: 17px; line-height: 1.45; }
+  header { background: #fff; border-bottom: 4px solid var(--rot); padding: 14px 18px; display: flex; gap: 12px; align-items: center; }
+  header img { height: 42px; }
+  header h1 { font-size: 21px; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px; }
+  section { background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h2 { font-size: 19px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  h2 .nr { background: var(--rot); color: #fff; border-radius: 50%; width: 28px; height: 28px; display: grid;
+           place-items: center; font-size: 15px; flex: none; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 15px; }
+  input, select { width: 100%; font-size: 17px; padding: 11px 12px; border: 1px solid #ccc; border-radius: 9px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--rot); border-color: transparent; }
+  .zeile { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .zeiten { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; }
+  .zeiten label { margin: 0; font-weight: 500; }
+  button { font-size: 17px; padding: 12px 18px; border-radius: 10px; border: 0; background: var(--rot); color: #fff;
+           font-weight: 600; cursor: pointer; margin-top: 14px; }
+  button.zweit { background: #e9e4dc; color: #222; }
+  button.klein { font-size: 15px; padding: 9px 14px; margin-top: 10px; width: 100%; }
+  footer { text-align: center; color: #9a948b; font-size: 13px; padding: 10px 0 28px; }
+  footer img { height: 22px; vertical-align: middle; opacity: .75; }
+  .marke-text { font-weight: 700; letter-spacing: .5px; color: #8a847b; }
+  button:disabled { opacity: .5; }
+  .hinweis { font-size: 14px; color: var(--grau); margin-top: 6px; }
+  .meldung { padding: 10px 12px; border-radius: 9px; margin-top: 12px; font-size: 15px; }
+  .meldung.ok { background: #e6f4ea; color: var(--ok); }
+  .meldung.fehler { background: #fde8eb; color: var(--rot); }
+  .status { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 15px; }
+  .status dt { color: var(--grau); } .status dd { margin: 0; font-weight: 600; }
+  .gruen { color: var(--ok); } .rot { color: var(--rot); }
+  details summary { cursor: pointer; color: var(--grau); font-size: 15px; margin-top: 10px; }
+  .tag { border-top: 1px solid #eee; padding: 10px 0 8px; }
+  .tag:first-of-type { border-top: 0; }
+  .tag .kopf { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .tag .spanne { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); gap: 6px;
+                 align-items: center; margin-top: 6px; }
+  .tag .spanne > span { color: var(--grau); text-align: center; font-size: 15px; }
+  /* iOS: Zeitfelder haben sonst eine feste Mindestbreite und ragen über den Rand */
+  .zeit { position: relative; min-width: 0; }
+  .zeit input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0;
+                height: 46px; padding: 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
+  .zeit input::-webkit-date-and-time-value { text-align: center; }
+  .zeit.leer::after { content: attr(data-leer); position: absolute; inset: 0; display: grid; place-items: center;
+                      color: #aaa; pointer-events: none; font-size: 16px; }
+  .tag.zu .spanne { display: none; }
+  .tag .zu-text { display: none; color: var(--grau); font-size: 15px; margin-top: 4px; }
+  .tag.zu .zu-text { display: block; }
+  .haken { display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 0; cursor: pointer; }
+  .haken input { width: 22px; height: 22px; flex: none; accent-color: var(--rot); }
+  .haken.gross { font-weight: 600; font-size: 16px; padding: 10px 12px; background: #f6f3ee; border-radius: 9px; margin-bottom: 6px; }
+  .logo-vorschau { margin-top: 10px; padding: 12px; border: 1px dashed #ccc; border-radius: 9px; text-align: center; }
+  .logo-vorschau img { max-width: 100%; max-height: 120px; }
+  .erklaer { font-size: 14px; color: var(--grau); margin: 6px 0 0 32px; }
+  .tipp { background: #f6f3ee; border-left: 4px solid #b9a98f; border-radius: 6px; padding: 10px 12px;
+          font-size: 14px; margin-top: 10px; }
+  .tipp.warnung { background: #fde8eb; border-left-color: var(--rot); color: var(--rot); }
+  .vertrauen ul { font-size: 14px; padding-left: 20px; margin: 8px 0 0; }
+  .vertrauen li { margin-bottom: 6px; }
+  .vertrauen summary { color: #1b1b1b; font-weight: 600; }
+  .versionen { margin-top: 12px; }
+  .versionen label.v { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; font-weight: 500;
+                       margin: 0; padding: 10px 6px; border-top: 1px solid #eee; cursor: pointer; }
+  .versionen label.v input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--rot); }
+  .versionen .neu { display: block; font-size: 14px; color: var(--grau); }
+  .versionen label.defekt { color: var(--rot); background: #fde8eb; border-radius: 8px; cursor: not-allowed; }
+  .versionen label.defekt .neu { color: var(--rot); }
+  .versionen .marke-akt { font-size: 12px; background: #e6f4ea; color: var(--ok); border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><img src="/static/apotheken-a.svg" alt=""><h1>Notdienst-Navigator – Einrichtung</h1></header>
+<main>
+
+<section id="login" hidden>
+  <h2>Anmelden</h2>
+  <label for="login-pw">Passwort dieses Geräts</label>
+  <input id="login-pw" type="password" autocomplete="current-password">
+  <button id="login-btn">Anmelden</button>
+  <div id="login-msg"></div>
+  <p class="hinweis">Passwort vergessen? Siehe Anleitung „Zurücksetzen“.</p>
+</section>
+
+<div id="formular" hidden>
+  <section>
+    <h2>Zustand</h2>
+    <dl class="status" id="status"></dl>
+  </section>
+
+  <section>
+    <h2><span class="nr">1</span> Ihre Apotheke</h2>
+    <label for="name">Name der Apotheke</label>
+    <input id="name" autocomplete="organization" placeholder="z. B. Marien-Apotheke">
+    <label for="street">Straße und Hausnummer</label>
+    <input id="street" autocomplete="street-address" placeholder="z. B. Saarbrücker Str. 62">
+    <div class="zeile">
+      <div><label for="plz">PLZ</label><input id="plz" inputmode="numeric" maxlength="5" placeholder="66111"></div>
+      <div><label for="city">Ort</label><input id="city" placeholder="Völklingen"></div>
+    </div>
+    <label for="phone">Telefon <span class="hinweis">(optional; nötig für den Spenden-Freischaltcode)</span></label>
+    <input id="phone" inputmode="tel" placeholder="0681/12 34 56">
+    <button class="zweit" id="ort-btn">Standort prüfen</button>
+    <div id="ort-msg"></div>
+    <details><summary>Standort von Hand eingeben (nur falls nötig)</summary>
+      <div class="zeile" style="grid-template-columns:1fr 1fr">
+        <div><label for="lat">Breite</label><input id="lat" inputmode="decimal" placeholder="49.24407"></div>
+        <div><label for="lon">Länge</label><input id="lon" inputmode="decimal" placeholder="6.86883"></div>
+      </div>
+      <p class="hinweis">Tipp: In einer Karten-App lange auf die Apotheke tippen, dann werden die Koordinaten angezeigt.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="nr">2</span> Öffnungszeiten <small style="font-weight:400;color:#666">(optional)</small></h2>
+    <label class="haken gross"><input type="checkbox" id="mittag"> Wir haben eine Mittagspause</label>
+    <div id="zeiten"></div>
+    <p class="hinweis">Leer gelassene Tage erscheinen nicht auf dem Bildschirm.</p>
+  </section>
+
+  <section>
+    <h2><span class="nr">3</span> Bildschirm</h2>
+    <label>Logo Ihrer Apotheke <span class="hinweis">(optional)</span></label>
+    <div class="logo-vorschau" id="logo-vorschau">Noch kein Logo</div>
+    <input type="file" id="logo-datei" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/*" hidden>
+    <button class="zweit" id="logo-btn" type="button">Logo auswählen …</button>
+    <button class="zweit" id="logo-weg" type="button" hidden>Logo entfernen</button>
+    <p class="hinweis">Erscheint oben auf dem Bildschirm neben der Uhr. Am schönsten: Logo mit
+      durchsichtigem Hintergrund (PNG oder SVG), eher breit als hoch. Wird sofort übernommen.</p>
+    <div id="logo-msg"></div>
+    <label for="footer">Zusätzlicher Text auf dem Bildschirm</label>
+    <input id="footer" maxlength="200" placeholder="z. B. Wir sind für Sie da!">
+    <label class="haken" style="margin-top:16px"><input type="checkbox" id="burnin"> Einbrennschutz (empfohlen)</label>
+    <p class="erklaer">Ein Bild, das monatelang unverändert auf dem Fernseher steht, kann sich dauerhaft
+      „einbrennen“ – man sieht dann auch später noch Schatten von Schrift und Rahmen, besonders bei
+      OLED-Fernsehern. Der Einbrennschutz verschiebt das ganze Bild jede Minute unmerklich um ein paar
+      Bildpunkte, so dass keine Kante immer auf denselben Bildpunkten liegt. Nur ausschalten, wenn das
+      leichte Wandern stört.</p>
+  </section>
+
+  <section>
+    <h2><span class="nr">4</span> Passwort für dieses Gerät</h2>
+    <p class="hinweis" style="margin-top:0">Gilt für diese Seite <b>und</b> als Passwort des Einrichtungs-WLANs.
+      Bitte gut aufbewahren, z. B. auf einem Zettel in der Kassenschublade … oder in einer
+      Passwortdatenbank wie z. B. <a href="https://www.keepass.info" target="_blank" rel="noopener">www.keepass.info</a>,
+      wie es jede Apotheke vorbildlich tun sollte.</p>
+    <label for="pw1">Neues Passwort <span id="pw-opt">(leer lassen = unverändert)</span></label>
+    <input id="pw1" type="password" autocomplete="new-password" minlength="8">
+    <label for="pw2">Passwort wiederholen</label>
+    <input id="pw2" type="password" autocomplete="new-password">
+    <button id="speichern">Speichern</button>
+    <div id="speichern-msg"></div>
+  </section>
+
+  <section id="wlan-box">
+    <h2><span class="nr">5</span> Internet über WLAN</h2>
+    <p id="lan-info" class="meldung ok" hidden>Das Gerät ist per Netzwerkkabel verbunden – WLAN ist nicht nötig.</p>
+    <label for="ssid">WLAN der Apotheke</label>
+    <select id="ssid"></select>
+    <input id="ssid-hand" placeholder="WLAN-Name eingeben" hidden style="margin-top:8px">
+    <button class="zweit" id="suche-btn" style="margin-top:8px">Neu suchen</button>
+    <label for="wpw">WLAN-Passwort</label>
+    <input id="wpw" type="password" autocomplete="off">
+    <button id="wlan-btn">Verbinden</button>
+    <p class="hinweis">Ihr Handy verliert danach die Verbindung zum Einrichtungs-WLAN.
+      <b>Das Ergebnis erscheint auf dem Fernseher.</b> Klappt es nicht, ist das Einrichtungs-WLAN nach etwa einer Minute wieder da.</p>
+    <div id="wlan-msg"></div>
+  </section>
+  <section id="mail-box">
+    <h2><span class="nr">6</span> E-Mail bei Problemen <small style="font-weight:400;color:#666">(optional)</small></h2>
+    <p class="hinweis" style="margin-top:0">Das Gerät schreibt Ihnen, wenn die Notdienstdaten nicht aktualisiert
+      werden können, und wenn wieder alles in Ordnung ist. Leer lassen = keine E-Mails.
+      Tragen Sie die Zugangsdaten eines E-Mail-Postfachs ein, über das das Gerät senden darf.</p>
+    <div class="tipp"><b>Unser Rat:</b> Nehmen Sie nicht Ihr Haupt-Postfach. Legen Sie ein kostenloses
+      Zusatz-Postfach nur für das Gerät an (z. B. bei GMX oder WEB.DE, dauert 5 Minuten) und tragen Sie
+      unten bei „Meldungen senden an“ Ihre richtige Adresse ein. Dann steht Ihr wichtiges Passwort
+      nirgends auf dem Gerät.</div>
+    <details class="vertrauen"><summary>Ist mein Passwort hier sicher?</summary>
+      <ul>
+        <li><b>Es bleibt auf diesem Gerät.</b> Es wird nur an Ihren eigenen Mailserver geschickt, um eine
+          Mail abzusenden, und zwar verschlüsselt, wie bei jedem Mailprogramm. An uns oder an Dritte geht
+          es nie.</li>
+        <li>Auf dem Gerät liegt es in einer Datei, die nur das Programm selbst lesen darf. Diese Seite
+          zeigt es nie wieder an, und ohne Ihr Gerätepasswort kommt niemand hierher.</li>
+        <li><b>Ehrlich gesagt:</b> Das Gerät muss das Passwort lesbar speichern, sonst könnte es keine
+          Mail senden. Wer die Speicherkarte aus dem Gerät nimmt, könnte es mit Fachwissen auslesen.
+          Genau deshalb raten wir zum Zusatz-Postfach.</li>
+        <li><b>Alles ist offen einsehbar:</b> Der gesamte Programmcode ist Open Source. Jeder kann
+          nachprüfen, was mit dem Passwort geschieht:
+          <a href="https://github.com/apoaid/notdienst-navigator" target="_blank" rel="noopener">github.com/apoaid/notdienst-navigator</a>
+          (Datei <code>notdienst/melder.py</code>).</li>
+        <li><b>Am besten geben Sie die Daten über das Einrichtungs-WLAN des Geräts ein.</b> Dort sind Handy
+          und Gerät direkt miteinander verbunden, und die Funkstrecke ist mit Ihrem Gerätepasswort
+          verschlüsselt. Im normalen Apotheken-Netz läuft diese Seite dagegen unverschlüsselt (darum zeigt
+          der Browser „nicht sicher“); ein anderes Gerät im selben Netz könnte die Eingabe theoretisch
+          mitlesen.</li>
+      </ul>
+    </details>
+    <p id="mail-status" class="hinweis"></p>
+    <label for="m-from">E-Mail-Adresse, von der gesendet werden soll <span class="hinweis">(s. „Unser Rat“)</span></label>
+    <input id="m-from" type="email" autocomplete="email" placeholder="apotheke@beispiel.de">
+    <label for="m-user">Benutzername <span class="hinweis">(meist die E-Mail-Adresse)</span></label>
+    <input id="m-user" autocomplete="username">
+    <label for="m-pw">Passwort des Postfachs</label>
+    <input id="m-pw" type="password" autocomplete="off">
+    <div id="m-hinweis" class="tipp" hidden></div>
+    <label for="m-to">Meldungen senden an <span class="hinweis">(leer = an die Adresse oben)</span></label>
+    <input id="m-to" type="email" placeholder="z. B. inhaber@ihre-apotheke.de">
+    <details id="m-details"><summary>Mailserver (wird meist automatisch erkannt)</summary>
+      <label for="m-host">Postausgangsserver (SMTP)</label>
+      <input id="m-host" placeholder="z. B. mail.gmx.net">
+      <div class="zeile" style="grid-template-columns:1fr 1fr">
+        <div><label for="m-port">Port</label><input id="m-port" inputmode="numeric" placeholder="587"></div>
+        <div><label for="m-sec">Verschlüsselung</label>
+          <select id="m-sec"><option value="starttls">STARTTLS (Port 587)</option><option value="ssl">SSL/TLS (Port 465)</option></select></div>
+      </div>
+    </details>
+    <button id="mail-btn">Speichern und Test-Mail senden</button>
+    <button class="zweit" id="mail-aus" hidden>E-Mails ausschalten</button>
+    <div id="mail-msg"></div>
+  </section>
+  <section id="spende-box">
+    <h2><span class="nr">7</span> Spende &amp; Dankeschön <small style="font-weight:400;color:#666">(freiwillig)</small></h2>
+    <p class="hinweis" style="margin-top:0">Der Notdienst-Navigator ist kostenlos und Open Source. Statt einer Gebühr
+      bitten wir Sie um eine <b>Spende an eine gemeinnützige Organisation Ihrer Wahl</b>. So geht es:</p>
+    <ol class="hinweis" style="padding-left:20px;margin:6px 0 0">
+      <li>Spenden Sie an eine gemeinnützige Organisation, die Ihnen am Herzen liegt.</li>
+      <li>Schicken Sie den Spendenbescheid an Ihre Apothekerkammer.</li>
+      <li>Die Kammer schickt Ihnen einen Freischaltcode. Fügen Sie ihn hier ein.</li>
+    </ol>
+    <p class="hinweis">Als Dankeschön zeigt Ihr Bildschirm ein Jahr lang <b>Jahreszeiten-Grüße</b> (Schnee im Winter,
+      Blüten im Frühling, Pusteblumen im Sommer, Blätter im Herbst) und den Satz: „Die Jahreszeiten-Grüße gibt es, weil
+      diese Apotheke an … gespendet hat. Danke!“ Ein Betrag wird nicht genannt.</p>
+    <div id="spende-stand" class="meldung" hidden></div>
+    <label for="spende-code">Freischaltcode</label>
+    <textarea id="spende-code" rows="3" placeholder="Code aus der E-Mail der Kammer hier einfügen"
+      style="width:100%;font-family:ui-monospace,monospace;font-size:13px;padding:10px;border:1px solid #ccc;border-radius:9px"></textarea>
+    <button id="spende-btn" type="button">Code prüfen und übernehmen</button>
+    <button class="zweit" id="spende-weg" type="button" hidden>Code entfernen</button>
+    <label class="haken" style="margin-top:14px"><input type="checkbox" id="effekte"> Jahreszeiten-Effekte zeigen</label>
+    <p class="erklaer">Ausschalten, wenn nur der Dankestext erscheinen soll.</p>
+    <div id="spende-msg"></div>
+  </section>
+
+  <section id="version-box">
+    <h2><span class="nr">8</span> Version</h2>
+    <p class="hinweis" style="margin-top:0">Das Gerät spielt nachts von selbst Verbesserungen ein. Gefällt Ihnen
+      nach einem Update etwas nicht, können Sie hier eine frühere Version wählen. Das Gerät bleibt dann
+      dabei, bis Sie wieder „immer die neueste“ wählen.</p>
+    <div id="version-hinweis" class="tipp warnung" hidden></div>
+    <dl class="status" id="version-stand" style="margin-top:10px"></dl>
+    <div id="version-liste" class="versionen"></div>
+    <button id="version-btn" type="button">Diese Version verwenden</button>
+    <div id="version-msg"></div>
+  </section>
+</div>
+</main>
+<footer id="fusszeile"></footer>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let STAND = null;
+
+function meldung(id, text, ok) {
+  $(id).innerHTML = text ? `<div class="meldung ${ok ? "ok" : "fehler"}">${text}</div>` : "";
+}
+async function api(pfad, daten) {
+  const r = await fetch(pfad, daten === undefined ? {cache: "no-store"} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(daten)});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { zeigeLogin(); throw new Error("login"); }
+  return {status: r.status, ...j};
+}
+function zeigeLogin() { $("#login").hidden = false; $("#formular").hidden = true; $("#login-pw").focus(); }
+
+$("#login-btn").onclick = async () => {
+  const r = await api("/api/login", {password: $("#login-pw").value}).catch(() => ({}));
+  if (r.ok) { $("#login").hidden = true; laden(); } else meldung("#login-msg", "Passwort falsch.", false);
+};
+$("#login-pw").addEventListener("keydown", e => { if (e.key === "Enter") $("#login-btn").click(); });
+
+function marke(url) {   // ApoAid-Logo, solange keins da ist: Schriftzug
+  return url ? `<img src="${esc(url)}" alt="ApoAid">` : '<span class="marke-text">ApoAid</span>';
+}
+function fusszeile(d) {
+  $("#fusszeile").innerHTML = `Notdienst-Navigator · Version ${esc(d.version || "?")}<br>bereitgestellt von ${marke(d.brand)}`;
+}
+
+const datumDE = (iso) => iso ? new Date(iso + "T12:00").toLocaleDateString("de-DE") : "";
+function spendeStand(sp) {
+  if (!sp) return;
+  const el = $("#spende-stand");
+  $("#effekte").checked = sp.effekte !== false;
+  $("#spende-weg").hidden = !sp.code;
+  if (sp.aktiv) {
+    const bald = sp.tage <= 30;
+    el.className = "meldung " + (bald ? "fehler" : "ok");
+    el.innerHTML = `<b>Freigeschaltet – danke für Ihre Spende an ${esc(sp.org)}!</b><br>Gültig bis ${datumDE(sp.bis)}` +
+      (bald ? ` – <b>läuft in ${sp.tage} Tagen ab.</b> Für ein weiteres Jahr: neue Spende, neuer Code.` : "");
+  } else if (sp.code) {
+    el.className = "meldung fehler";
+    el.textContent = sp.fehler || "Der gespeicherte Code gilt nicht.";
+  }
+  el.hidden = !sp.code;
+}
+$("#spende-btn").onclick = async () => {
+  const code = $("#spende-code").value.trim();
+  if (!code) return meldung("#spende-msg", "Bitte zuerst den Code einfügen.", false);
+  const r = await api("/api/spende", {code}).catch(() => ({}));
+  if (r.ok) { $("#spende-code").value = ""; spendeStand(r.spende); meldung("#spende-msg", "Übernommen – der Bildschirm zeigt es gleich.", true); }
+  else meldung("#spende-msg", (r.errors || ["Fehler"]).map(esc).join("<br>"), false);
+};
+$("#spende-weg").onclick = async () => {
+  if (!confirm("Freischaltcode wirklich entfernen?")) return;
+  const r = await api("/api/spende", {code: ""}).catch(() => ({}));
+  if (r.ok) { spendeStand(r.spende); meldung("#spende-msg", "Code entfernt.", true); }
+};
+$("#effekte").onchange = async () => {
+  const r = await api("/api/spende", {effekte: $("#effekte").checked}).catch(() => ({}));
+  if (r.ok) spendeStand(r.spende);
+};
+
+function versionStand(v) {
+  if (!v) return;
+  $("#version-hinweis").hidden = !v.hinweis;
+  $("#version-hinweis").textContent = v.hinweis || "";
+  $("#version-stand").innerHTML = `<dt>Installiert</dt><dd class="${v.funktioniert ? "" : "rot"}">${esc(v.installiert)}${v.datum ? " vom " + datumDE(v.datum) : ""}</dd>
+    <dt>Einstellung</dt><dd>${v.wahl ? "fest auf Version " + esc(v.wahl.replace(/^v/, "")) : "immer die neueste (empfohlen)"}</dd>
+    ${v.funktioniert ? "" : `<dt>Achtung</dt><dd class="rot">Diese Version funktioniert nicht mehr: ${esc(v.grund)}</dd>`}`;
+  const zeile = (wert, titel, neu, defekt, grund, aktiv) => `<label class="v${defekt ? " defekt" : ""}">
+      <input type="radio" name="version" value="${esc(wert)}"${aktiv ? " checked" : ""}${defekt ? " disabled" : ""}>
+      <span>${titel}<span class="neu">${defekt ? "Funktioniert nicht mehr: " + esc(grund) : esc(neu)}</span></span></label>`;
+  $("#version-liste").innerHTML =
+    zeile("", "<b>Immer die neueste Version</b> (empfohlen)", "Updates kommen nachts von selbst.", false, "", !v.wahl) +
+    v.versionen.map(x => zeile(x.tag, `Version ${esc(x.version)} <small>vom ${datumDE(x.datum)}</small>` +
+        (v.installiert.split(" ")[0] === x.version ? '<span class="marke-akt">läuft gerade</span>' : ""),
+      x.neu, x.funktioniert === false, x.grund, v.wahl === x.tag)).join("");
+}
+$("#version-btn").onclick = async () => {
+  const w = document.querySelector('input[name="version"]:checked');
+  if (!w) return;
+  const tag = w.value || null;
+  if (!confirm(tag ? `Auf Version ${tag.replace(/^v/, "")} wechseln? Das Gerät startet dafür neu (ca. 2 Minuten).`
+                   : "Wieder immer die neueste Version verwenden? Das Gerät startet dafür ggf. neu.")) return;
+  const r = await api("/api/version-wahl", {tag}).catch(() => ({}));
+  if (r.ok) meldung("#version-msg", "Wird übernommen. Das Gerät lädt die Version und startet neu. Bitte etwa 2 Minuten warten.", true);
+  else meldung("#version-msg", (r.errors || ["Fehler"]).map(esc).join("<br>"), false);
+};
+
+function status(d) {
+  const n = d.net || {};
+  const modus = {client: "WLAN", ethernet: "Netzwerkkabel", ap: "nur Einrichtungs-WLAN"}[n.mode] || "unbekannt";
+  const daten = d.data.fetched_at
+    ? `${new Date(d.data.fetched_at).toLocaleString("de-DE")}` : "noch keine";
+  $("#status").innerHTML = `
+    <dt>Verbindung</dt><dd>${esc(modus)}${n.ssid ? " – " + esc(n.ssid) : ""}</dd>
+    <dt>Internet</dt><dd class="${n.online ? "gruen" : "rot"}">${n.online ? "ja" : "nein"}</dd>
+    ${n.ip ? `<dt>Adresse</dt><dd>${esc(n.ip)}</dd>` : ""}
+    <dt>Notdienstdaten</dt><dd>${esc(daten)}${d.data.covered_until ? " (reichen bis " + new Date(d.data.covered_until).toLocaleDateString("de-DE") + ")" : ""}</dd>
+    <dt>Version</dt><dd>${esc(d.version || "?")}</dd>
+    <dt>Tägliche Abfrage</dt><dd>um ${esc(d.data.fetch_time)} Uhr</dd>
+    ${d.data.ok ? "" : `<dt>Warnung</dt><dd class="rot">${esc(d.data.warning)}</dd>`}
+    ${d.data.error ? `<dt>Fehler</dt><dd class="rot">${esc(d.data.error)}</dd>` : ""}
+    ${(d.data.imprecise || []).length ? `<dt>Nur ungefähr verortet</dt><dd>${d.data.imprecise.map(x =>
+        esc(x.name) + " (" + esc(x.address) + ")").join("<br>")}<br><small style="font-weight:400">Entfernung wird mit „ca.“ angezeigt.</small></dd>` : ""}`;
+  $("#lan-info").hidden = n.mode !== "ethernet";
+  const netze = (n.scan || []).filter(x => x.ssid);
+  const aktuell = $("#ssid").value;
+  $("#ssid").innerHTML = netze.map(x =>
+      `<option value="${esc(x.ssid)}">${esc(x.ssid)} (${x.signal}%${x.security ? "" : ", offen"})</option>`).join("")
+    + `<option value="__hand">Anderes WLAN (Name eingeben) …</option>`;
+  if (aktuell) $("#ssid").value = aktuell;
+  else if (n.wifi_ssid) $("#ssid").value = n.wifi_ssid;
+  $("#ssid-hand").hidden = $("#ssid").value !== "__hand";
+}
+$("#ssid").onchange = () => { $("#ssid-hand").hidden = $("#ssid").value !== "__hand"; };
+
+async function laden() {
+  let d;
+  try { d = await api("/api/einrichtung"); } catch (e) { return; }
+  STAND = d;
+  fusszeile(d);
+  versionStand(d.versionsstand);
+  spendeStand(d.spende);
+  $("#formular").hidden = false;
+  const p = d.pharmacy;
+  for (const k of ["name", "street", "plz", "city", "phone"]) $("#" + k).value = p[k] || "";
+  if (p.lat != null) { $("#lat").value = p.lat.toFixed(6); $("#lon").value = p.lon.toFixed(6); }
+  zeitenAufbauen(d.weekdays, d.opening_times);
+  $("#footer").value = d.footer || "";
+  $("#burnin").checked = d.burnin !== false;
+  logoStand(d.logo);
+  mailStand(d);
+  $("#pw-opt").textContent = d.configured ? "(leer lassen = unverändert)" : "(Pflicht)";
+  status(d);
+}
+
+$("#ort-btn").onclick = async () => {
+  const q = new URLSearchParams({street: $("#street").value, plz: $("#plz").value, city: $("#city").value, name: $("#name").value});
+  const r = await api("/api/ort?" + q);
+  if (r.found) {
+    $("#lat").value = r.lat.toFixed(6); $("#lon").value = r.lon.toFixed(6);
+    meldung("#ort-msg", `Gefunden (genau auf: ${esc(r.quality)}). <a target="_blank" href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=18/${r.lat}/${r.lon}">Auf Karte ansehen</a>`, true);
+  } else meldung("#ort-msg", "Adresse nicht gefunden. Bitte Schreibweise prüfen oder Standort von Hand eingeben.", false);
+};
+
+$("#speichern").onclick = async () => {
+  const pw1 = $("#pw1").value, pw2 = $("#pw2").value;
+  if (pw1 !== pw2) return meldung("#speichern-msg", "Die Passwörter stimmen nicht überein.", false);
+  const zeiten = zeitenLesen();
+  const lat = parseFloat($("#lat").value.replace(",", ".")), lon = parseFloat($("#lon").value.replace(",", "."));
+  const handOrt = $("details").open && !isNaN(lat) && !isNaN(lon);
+  const daten = {
+    pharmacy: {name: $("#name").value, street: $("#street").value, plz: $("#plz").value, city: $("#city").value, phone: $("#phone").value},
+    opening_times: zeiten, footer: $("#footer").value, burnin: $("#burnin").checked, password: pw1,
+    ...(handOrt ? {lat, lon} : {}),
+  };
+  $("#speichern").disabled = true;
+  const r = await api("/api/einrichtung", daten).catch(() => ({}));
+  $("#speichern").disabled = false;
+  if (r.ok) {
+    meldung("#speichern-msg", "Gespeichert. Der Fernseher zeigt die Änderungen in wenigen Sekunden." +
+      (STAND && !STAND.configured ? "<br><b>Jetzt noch Schritt 5: das WLAN einrichten.</b>" : ""), true);
+    $("#pw1").value = $("#pw2").value = "";
+    laden();
+  } else meldung("#speichern-msg", (r.errors || ["Speichern fehlgeschlagen."]).map(esc).join("<br>"), false);
+};
+
+// ---------- Öffnungszeiten ----------
+const zeitFeld = (t, k, i, v) => `<div class="zeit${v ? "" : " leer"}" data-leer="${i ? "bis" : (k === "b" ? "nachm. ab" : "ab")}"><input type="time" step="300" data-tag="${t}" data-k="${k}" data-i="${i}" value="${esc(v)}" aria-label="${t} ${i ? "bis" : "von"}"></div>`;
+function zeitenAufbauen(tage, ot) {
+  $("#mittag").checked = !!ot.lunch;
+  $("#zeiten").innerHTML = tage.map(t => {
+    const e = ot.days[t] || {a: ["", ""], b: ["", ""]};
+    return `<div class="tag${e.closed ? " zu" : ""}" data-tag="${t}">
+      <div class="kopf">${t}<label class="haken"><input type="checkbox" class="zu-box"${e.closed ? " checked" : ""}> geschlossen</label></div>
+      <div class="spanne">${zeitFeld(t, "a", 0, e.a[0])}<span>–</span>${zeitFeld(t, "a", 1, e.a[1])}</div>
+      <div class="spanne nachmittag"${ot.lunch ? "" : " hidden"}>${zeitFeld(t, "b", 0, e.b[0])}<span>–</span>${zeitFeld(t, "b", 1, e.b[1])}</div>
+      <div class="zu-text">Wird als „geschlossen“ angezeigt.</div>
+      ${t === "Montag" ? '<button class="zweit klein" id="wie-montag" type="button">Montag für Dienstag bis Freitag übernehmen</button>' : ""}</div>`;
+  }).join("");
+  $("#wie-montag").onclick = wieMontag;
+  document.querySelectorAll(".zeit input").forEach(i => {
+    const f = () => i.parentNode.classList.toggle("leer", !i.value);
+    // Leeres Feld antippen: Zahlenrad startet bei der üblichen Zeit statt bei der aktuellen Uhrzeit
+    const vorbelegen = () => { if (!i.value) { i.value = standardZeit(i); f(); } };
+    i.addEventListener("touchstart", vorbelegen, {passive: true});
+    i.addEventListener("mousedown", vorbelegen);
+    i.addEventListener("focus", vorbelegen);
+    i.addEventListener("input", f); i.addEventListener("change", f); i.addEventListener("blur", f);
+  });
+  document.querySelectorAll(".zu-box").forEach(c => c.onchange = () => c.closest(".tag").classList.toggle("zu", c.checked));
+}
+function standardZeit(i) {
+  const mittag = $("#mittag").checked;
+  if (i.dataset.k === "b") return i.dataset.i === "0" ? "14:00" : "18:30";
+  return i.dataset.i === "0" ? "08:00" : (mittag ? "12:15" : "18:30");
+}
+$("#mittag").onchange = () => document.querySelectorAll(".nachmittag").forEach(n => n.hidden = !$("#mittag").checked);
+function zeitenLesen() {
+  const ot = {lunch: $("#mittag").checked, days: {}};
+  document.querySelectorAll(".tag").forEach(el => {
+    const t = el.dataset.tag, w = (k, i) => el.querySelector(`input[data-k="${k}"][data-i="${i}"]`).value;
+    ot.days[t] = {closed: el.querySelector(".zu-box").checked, a: [w("a", 0), w("a", 1)], b: [w("b", 0), w("b", 1)]};
+  });
+  return ot;
+}
+function wieMontag() {
+  const ot = zeitenLesen(), mo = ot.days.Montag;
+  for (const t of ["Dienstag", "Mittwoch", "Donnerstag", "Freitag"]) ot.days[t] = JSON.parse(JSON.stringify(mo));
+  zeitenAufbauen(STAND.weekdays, ot);
+}
+
+// ---------- Logo ----------
+function logoStand(url) {
+  $("#logo-vorschau").innerHTML = url ? `<img src="${esc(url)}" alt="Logo">` : "Noch kein Logo";
+  $("#logo-weg").hidden = !url;
+  $("#logo-btn").textContent = url ? "Anderes Logo auswählen …" : "Logo auswählen …";
+}
+$("#logo-btn").onclick = () => $("#logo-datei").click();
+function verkleinern(datei) {   // große Fotos auf dem Handy verkleinern (PNG, Transparenz bleibt)
+  return new Promise((ok, fehler) => {
+    const img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : fehler(), "image/png");
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = fehler;
+    img.src = URL.createObjectURL(datei);
+  });
+}
+$("#logo-datei").onchange = async () => {
+  const datei = $("#logo-datei").files[0];
+  if (!datei) return;
+  meldung("#logo-msg", "Wird hochgeladen …", true);
+  let blob = datei;
+  if (!/svg/.test(datei.type)) {
+    try { blob = await verkleinern(datei); } catch (e) {
+      return meldung("#logo-msg", "Dieses Bild kann nicht gelesen werden. Bitte PNG, JPG oder SVG wählen.", false); }
+  }
+  const r = await fetch("/api/logo", {method: "POST", body: blob, headers: {"Content-Type": blob.type || "application/octet-stream"}});
+  const j = await r.json().catch(() => ({}));
+  $("#logo-datei").value = "";
+  if (r.status === 401) return zeigeLogin();
+  if (j.ok) { logoStand(j.logo); meldung("#logo-msg", "Logo übernommen – es erscheint gleich auf dem Fernseher.", true); }
+  else meldung("#logo-msg", (j.errors || ["Hochladen fehlgeschlagen."]).map(esc).join("<br>"), false);
+};
+$("#logo-weg").onclick = async () => {
+  const r = await api("/api/logo-entfernen", {}).catch(() => ({}));
+  if (r.ok) { logoStand(""); meldung("#logo-msg", "Logo entfernt.", true); }
+};
+
+$("#suche-btn").onclick = async () => {
+  await api("/api/wlan-suche", {}).catch(() => {});
+  meldung("#wlan-msg", "Suche läuft … (dauert etwa 10 Sekunden)", true);
+  setTimeout(async () => { await laden(); meldung("#wlan-msg", ""); }, 10000);
+};
+
+$("#wlan-btn").onclick = async () => {
+  const ssid = $("#ssid").value === "__hand" ? $("#ssid-hand").value.trim() : $("#ssid").value;
+  if (!ssid) return meldung("#wlan-msg", "Bitte ein WLAN auswählen.", false);
+  if (STAND && !STAND.configured)
+    return meldung("#wlan-msg", "Bitte zuerst oben die Apotheke und das Passwort speichern.", false);
+  const r = await api("/api/wlan", {ssid, password: $("#wpw").value}).catch(() => ({}));
+  if (r.ok) meldung("#wlan-msg", `Verbinde mit „${esc(ssid)}“ … Bitte auf den Fernseher schauen.`, true);
+  else meldung("#wlan-msg", (r.errors || ["Fehler"]).map(esc).join("<br>"), false);
+};
+
+function mailStand(d) {
+  const m = d.email || {};
+  $("#m-from").value = m.from || ""; $("#m-user").value = m.user || ""; $("#m-host").value = m.host || "";
+  $("#m-port").value = m.port || ""; $("#m-sec").value = m.security || "starttls";
+  $("#m-to").value = m.to && m.to !== (m.from || m.user) ? m.to : "";
+  $("#m-pw").placeholder = m.password_set ? "gespeichert – leer lassen = unverändert" : "";
+  $("#mail-status").innerHTML = m.enabled ? `<b class="gruen">Eingeschaltet</b> – Meldungen gehen an ${esc(m.to)}` : "Ausgeschaltet";
+  $("#mail-aus").hidden = !m.enabled;
+}
+$("#m-from").addEventListener("change", async () => {
+  if (!$("#m-user").value) $("#m-user").value = $("#m-from").value;
+  const r = await api("/api/email-vorschlag?adresse=" + encodeURIComponent($("#m-from").value)).catch(() => ({}));
+  if (r.found) { $("#m-host").value = r.host; $("#m-port").value = r.port; $("#m-sec").value = r.security; }
+  else if ($("#m-from").value.includes("@") && !r.unsupported) $("#m-details").open = true;  // unbekannt: Server von Hand
+  const h = r.unsupported || r.hint || "";
+  $("#m-hinweis").hidden = !h;
+  $("#m-hinweis").className = r.unsupported ? "tipp warnung" : "tipp";
+  $("#m-hinweis").textContent = h;
+});
+$("#mail-btn").onclick = async () => {
+  $("#mail-btn").disabled = true;
+  meldung("#mail-msg", "Sende Test-Mail …", true);
+  const r = await api("/api/email", {from: $("#m-from").value, user: $("#m-user").value, password: $("#m-pw").value,
+    host: $("#m-host").value, port: $("#m-port").value, security: $("#m-sec").value,
+    to: $("#m-to").value || $("#m-from").value}).catch(() => ({}));
+  $("#mail-btn").disabled = false;
+  if (r.ok) { meldung("#mail-msg", esc(r.msg), true); $("#m-pw").value = ""; laden(); }
+  else meldung("#mail-msg", (r.errors || ["Fehler"]).map(esc).join("<br>"), false);
+};
+$("#mail-aus").onclick = async () => {
+  const r = await api("/api/email", {abschalten: true}).catch(() => ({}));
+  if (r.ok) { meldung("#mail-msg", esc(r.msg), true); laden(); }
+};
+
+fetch("/api/version").then(r => r.json()).then(fusszeile).catch(() => {});
+laden();
+setInterval(() => { if (!$("#formular").hidden && STAND) api("/api/einrichtung").then(status).catch(() => {}); }, 15000);
+</script>
+</body>
+</html>

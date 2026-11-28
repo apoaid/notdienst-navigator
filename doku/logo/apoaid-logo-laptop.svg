@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 370" role="img" aria-label="APO AID">
+  <title>APO AID</title>
+  <!-- Das A ist ein spitz aufgestellter Laptop (Zeltmodus): links der Deckel mit Bildschirm,
+       rechts das Unterteil mit Tasten (oben) sowie USB-C- und Netzwerkbuchse (unten), oben das Scharnier.
+       Der Querbalken läuft nach rechts weiter: oben „P0“ (= APO), unten „1D“ (= AID).
+       Die dunklen Teile haben einen weißen Rand, damit sie auch auf dunklem Grund wirken.
+       Rot = #E2001A, Schrift = #1F2A33 -->
+  <style>
+    .d { fill: none; stroke: #1F2A33; stroke-linecap: round; stroke-linejoin: round; }
+    .w { fill: none; stroke: #fff;    stroke-linecap: round; stroke-linejoin: round; }
+    .r { fill: none; stroke: #E2001A; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Querbalken (liegt hinter dem Laptop) -->
+  <path class="w" stroke-width="40" d="M60,185 H385"/>
+  <path class="d" stroke-width="28" d="M60,185 H385"/>
+
+  <!-- Laptop-A -->
+  <!-- Deckel: dünn, mit feiner Displaykante -->
+  <path stroke="#E2001A" stroke-width="15" stroke-linecap="round" d="M130,20 L22,334"/>
+  <path stroke="#fff" stroke-width="3.5" stroke-linecap="round" d="M118,58 L35,298"/>
+  <!-- Unterteil: Keilform -->
+  <polygon fill="#E2001A" stroke="#E2001A" stroke-width="2" stroke-linejoin="round" points="113.9,25.5 229.5,336.9 246.5,331.1 146.1,14.5"/>
+  <circle cx="238" cy="334" r="9.0" fill="#E2001A"/>
+  <path stroke="#fff" stroke-width="5" stroke-dasharray="9 7" d="M146,72 L176,158"/>
+  <!-- untere Etage: zwei USB-C-Buchsen und Netzwerkbuchse -->
+  <rect fill="#fff" x="-7.5" y="-2.5" width="15" height="5" rx="2.5" transform="translate(200,224) rotate(71)"/>
+  <rect fill="#fff" x="-7.5" y="-2.5" width="15" height="5" rx="2.5" transform="translate(206.5,243) rotate(71)"/>
+  <path fill="#fff" transform="translate(217,274) rotate(-109) scale(0.75)" d="M-8,-7 H8 V4 H3.5 V8 H-3.5 V4 H-8 Z"/>
+  <!-- Scharnier und Füße -->
+  <circle cx="130" cy="22" r="16.5" fill="#fff"/>
+  <circle cx="130" cy="22" r="13" fill="#1F2A33"/>
+  <circle cx="130" cy="22" r="4.5" fill="#fff"/>
+  <path class="w" stroke-width="20" d="M10,352 H50 M210,352 H250"/>
+  <path class="d" stroke-width="8"  d="M10,352 H50 M210,352 H250"/>
+
+  <!-- obere Zeile: P0 -->
+  <g transform="translate(225,50) scale(0.818) translate(-225,-50)">
+  <path class="w" stroke-width="41.5" d="M225,160 V50 H262 A28,28 0 0 1 262,106 H225"/>
+  <path class="d" stroke-width="27" d="M225,160 V50 H262 A28,28 0 0 1 262,106 H225"/>
+  <ellipse class="r" cx="355" cy="105" rx="38" ry="50" stroke-width="24.5"/>
+  </g>
+
+  <!-- untere Zeile: 1D -->
+  <g transform="translate(255,320) scale(0.857) translate(-255,-320)">
+  <path class="r" stroke-width="28" d="M255,237 L277,215 V320"/>
+  <path class="w" stroke-width="39.7" d="M322,215 V320 H345 A52.5,52.5 0 0 0 345,215 Z"/>
+  <path class="d" stroke-width="25.7" d="M322,215 V320 H345 A52.5,52.5 0 0 0 345,215 Z"/>
+  </g>
+</svg>

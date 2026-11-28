@@ -1,0 +1,10 @@
+[Unit]
+Description=Notdienst-Navigator – Wachhund jede Minute
+
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

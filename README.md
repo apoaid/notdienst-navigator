@@ -1,0 +1,105 @@
+# Notdienst-Navigator für Apotheken im Saarland
+
+Ein Raspberry Pi 3B+ am Fernseher im Schaufenster zeigt die **4 nächstgelegenen
+Notdienst-Apotheken** mit Adresse, Telefon, Entfernung (Luftlinie), QR-Kontaktkarte
+und einer Karte. Alles läuft **auf dem Pi**: kein Cloud-Dienst, keine Karten-API.
+Aus dem Internet wird nur einmal täglich die Notdienst-CSV geladen.
+
+## Aufbau
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Webserver | [notdienst/server.py](notdienst/server.py) | Anzeige `/anzeige`, Einrichtung `/einrichtung`, Captive Portal |
+| Notdienstdaten | [notdienst/dienste.py](notdienst/dienste.py) | CSV laden (1× täglich, Zufallszeit je Gerät), Vorrat 3 Wochen, Warnung bei Ausfall |
+| Geokodierung | [notdienst/geo.py](notdienst/geo.py) | Adresse → Koordinate offline über `data/geo.sqlite`, Luftlinie |
+| Karte | [notdienst/mapsvg.py](notdienst/mapsvg.py) | zeichnet die Karte als SVG aus OSM-Daten, ohne Kachelserver |
+| QR-Codes | [notdienst/qr.py](notdienst/qr.py) | vCard (UTF-8, Umlaute) und WLAN-QR |
+| Netzwerk | [notdienst/netman.py](notdienst/netman.py) | WLAN-Client ↔ Access Point (NetworkManager), Werksreset |
+| E-Mail-Melder | [notdienst/melder.py](notdienst/melder.py) | optionale Mail bei Datenproblem, Erinnerung, Entwarnung |
+| Wachhund | [notdienst/wachhund.py](notdienst/wachhund.py) | prüft jede Minute Server, Anzeige, Netzwerk; startet neu |
+| Oberflächen | [web/anzeige.html](web/anzeige.html), [web/einrichtung.html](web/einrichtung.html) | Fernseher (1920×1080) und Handy |
+| System | [system/](system/), [install.sh](install.sh) | systemd-Dienste, nächtliches Update, Hardware-Watchdog |
+| Werkzeuge | [tools/build_geodata.py](tools/build_geodata.py), [tools/vorschau.py](tools/vorschau.py) | Geodaten bauen, Vorschau-HTML |
+
+## Datenquelle
+
+`https://apothekennotdienste-saarland.de/calendar/csv/from/JJJJMMTT/to/JJJJMMTT/code/66`
+liefert ohne Formular-Token eine CSV mit allen Notdiensten im Saarland (PLZ 66…), Spalten
+`Apothekenname;Strasse;PLZ;Ort;Telefon;Startdatum;Startzeit;Enddatum;Endzeit`. Der Pi
+lädt das ganze Saarland für gestern bis +21 Tage und sortiert dann selbst nach Entfernung.
+
+**Abruf:** einmal täglich zu einer **zufälligen, festen Zeit je Gerät zwischen 05:00 und
+07:45 Uhr** (in `config.json` → `fetch_minute`), also vor dem Dienstwechsel um 08:00. Nach
+einem Ausfall wird nachgeholt (Daten älter als 24 h). Bei einem Fehler gibt es einen neuen
+Versuch nach 10–20 Minuten, gestreut. Klappt der Abruf länger als 1 Stunde nicht, oder sind
+die Daten älter als 26 Stunden, erscheint auf dem Fernseher ein **roter, pulsierender
+Warnbalken**, und auch die Einrichtungsseite zeigt die Warnung.
+
+## Netzwerk-Verhalten
+
+* **Netzwerkkabel** → Access Point läuft dauerhaft
+* **noch kein WLAN eingerichtet** → Access Point dauerhaft, der Fernseher zeigt WLAN-Name, Passwort und QR-Code
+* **nach jedem Einschalten** → 5 Minuten Access Point (Wartungsfenster: „Stecker ziehen, einstecken“)
+* **WLAN > 2 min weg** → Access Point für 3 min, dann neuer Versuch (im Wechsel)
+* **ein Handy ist am Access Point** → es wird nicht umgeschaltet
+* Access Point: `Notdienst-XXXX`, Adresse `http://10.42.0.1`; im Apotheken-Netz: `http://notdienst.local`
+* **Werksreset:** leere Datei `notdienst-reset.txt` auf die Boot-Partition der SD-Karte legen
+  (am Windows-PC sichtbar). Das löscht Passwort und WLAN, die Apothekendaten bleiben erhalten.
+
+## Installation auf dem Pi
+
+1. **Raspberry Pi OS Lite (64-bit)** mit dem Raspberry Pi Imager aufspielen. Dabei SSH aktivieren
+   und optional schon das WLAN eintragen (es wird übernommen).
+2. Auf dem Pi: `curl -fsSL https://raw.githubusercontent.com/<REPO>/stabil/einrichten-online.sh | sudo bash`
+   Das holt das Programm per git nach `/opt/notdienst` und die Geodaten vom Release `geodaten`.
+3. `sudo reboot`
+
+**Versionen freigeben:** `VERSION` hochzählen, Eintrag oben in [versionen.json](versionen.json)
+(Datum, „neu“), Commit, Tag `v<Nummer>`, dann `git push origin main:stabil --tags`. Ändert sich
+die Datenquelle so, dass alte Versionen nicht mehr laufen, dort `"funktioniert": false` und
+`"grund"` setzen: Die Einrichtungsseite zeigt sie rot und gesperrt, und Geräte, die sie fest
+gewählt haben, kehren nachts zur neuesten zurück ([system/update.sh](system/update.sh)).
+
+Updates: Die Geräte folgen dem Zweig **`stabil`**. Entwickelt wird auf `main`; ein getesteter
+Stand wird mit `git push origin main:stabil` freigegeben. Das Repository steht in
+[system/quelle.conf](system/quelle.conf).
+
+## Spenden-Freischaltcode
+
+* Gerät: [notdienst/spende.py](notdienst/spende.py) prüft Codes mit den öffentlichen Schlüsseln in
+  `SCHLUESSEL` (braucht `python3-cryptography`).
+* Ausstellen: [docs/freischaltung.html](docs/freischaltung.html), eine statische Seite (WebCrypto
+  Ed25519, alles im Browser). Über GitHub Pages veröffentlichen: Repository → *Settings → Pages →
+  Branch `main`, Ordner `/docs`*. Die Kammer erzeugt dort einmal ihr Schlüsselpaar, verwahrt die
+  geheime Datei selbst und schickt uns den öffentlichen Schlüssel → in `SCHLUESSEL` eintragen,
+  neue Version freigeben.
+* Zum Ausprobieren gibt es den Schlüssel „Test (ApoAid)“. Die geheime Datei liegt **nicht** im
+  Repository, sondern unter `~/.config/apoaid/spende-testschluessel-GEHEIM.json`. Vor dem
+  echten Einsatz entscheiden, ob er drin bleibt.
+
+## Geodaten aktualisieren (selten nötig)
+
+```bash
+curl -LO https://download.geofabrik.de/europe/germany/saarland-latest.osm.pbf
+python3 tools/build_geodata.py saarland-latest.osm.pbf data/geo.sqlite   # braucht python3-pyosmium
+```
+Stand des Tests (26.11.2026): 238 von 239 Notdienst-Apotheken genau verortet, eine
+straßengenau. Korrekturen: `/var/lib/notdienst/korrekturen.csv` mit `Name;PLZ;Breite;Länge`.
+
+## Lokal testen (ohne Pi)
+
+```bash
+NOTDIENST_BASE=$PWD NOTDIENST_STATE=/tmp/nd NOTDIENST_RUN=/tmp/nd NOTDIENST_PORT=8080 python3 -m notdienst.server
+```
+Dann `http://localhost:8080/anzeige` und `http://localhost:8080/einrichtung` öffnen.
+
+## Offen / noch zu tun
+
+* **Auf echter Hardware testen:** Access Point, Captive Portal, Kiosk-Browser, Leistung des Pi 3B+
+* `web/apotheken-a.svg` ist ein **Platzhalter**: durch das offizielle Apotheken-A der ABDA ersetzen
+* **ApoAid-Logo**, sobald vorhanden: als `web/marke.svg` ablegen (erscheint dann im Kopf der
+  Einrichtungsseite) und in [tools/startbild.html](tools/startbild.html) einsetzen, daraus
+  `system/startbild/startbild.png` neu erzeugen (Startbild beim Einschalten, per Plymouth)
+* Fertiges SD-Karten-Abbild (pi-gen), damit Apotheken nur noch die Karte einstecken
+
+Karten- und Adressdaten © OpenStreetMap-Mitwirkende, ODbL.

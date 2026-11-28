@@ -1,0 +1,8 @@
+[Unit]
+Description=Notdienst-Navigator – Wachhund (Prüfung aller Dienste)
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/notdienst
+ExecStart=/usr/bin/python3 -m notdienst.wachhund
+TimeoutStartSec=240

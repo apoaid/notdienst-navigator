@@ -1,0 +1,9 @@
+[Unit]
+Description=Notdienst-Navigator – nächtliche Aktualisierung
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/notdienst/system/update.sh
+TimeoutStartSec=3h

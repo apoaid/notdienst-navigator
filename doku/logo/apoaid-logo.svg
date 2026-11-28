@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 200" role="img" aria-label="APO AID">
+  <title>APO AID</title>
+  <!-- Farben: Schrift dunkel, Akzent (0 und 1) grün. Für Apotheken-Rot #E2001A eintragen. -->
+  <style>
+    .s { fill: none; stroke: #1F2A33; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; }
+    .g { fill: none; stroke: #12A150; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- A -->
+  <path class="s" d="M25,160 L70,40 L115,160 M42,118 H98"/>
+  <!-- P -->
+  <path class="s" d="M158,160 V40 H190 A34,34 0 0 1 190,108 H158"/>
+  <!-- 0 mit Apothekenkreuz -->
+  <ellipse class="g" cx="308" cy="100" rx="44" ry="60" stroke-width="22"/>
+  <path fill="#12A150" d="M298,70 h20 v20 h20 v20 h-20 v20 h-20 v-20 h-20 v-20 h20 z"/>
+
+  <!-- A -->
+  <path class="s" d="M405,160 L450,40 L495,160 M422,118 H478"/>
+  <!-- 1 als Äskulapstab -->
+  <path class="s" d="M524,64 L548,40 V160"/>
+  <path d="M548,152 C580,142 580,120 548,111 C516,102 516,80 548,72 C568,67 574,56 566,46"
+        fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+  <path class="g" stroke-width="11" d="M548,152 C580,142 580,120 548,111 C516,102 516,80 548,72 C568,67 574,56 566,46"/>
+  <rect x="535" y="99" width="26" height="24" fill="#1F2A33"/>
+  <ellipse cx="567" cy="40" rx="11" ry="7.5" fill="#12A150" transform="rotate(-25 567 40)"/>
+  <circle cx="570" cy="38" r="2" fill="#fff"/>
+  <!-- D -->
+  <path class="s" d="M615,40 V160 H640 A60,60 0 0 0 640,40 Z"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110">
+  <!-- PLATZHALTER: Bitte durch das offizielle Apotheken-A der ABDA ersetzen
+       (für Apotheken auf abda.de erhältlich). Dateiname beibehalten. -->
+  <path fill="#c8102e" d="M41 4h18l34 92h7v10H66V96h9l-6-17H31l-6 17h9v10H0V96h7z"/>
+  <path fill="#fff" d="M50 30L35 68h30z"/>
+  <g fill="none" stroke="#c8102e" stroke-width="3.2" stroke-linecap="round">
+    <path d="M50 38v28"/>
+    <path d="M44 44c8 0 12 3 6 6s-6 6 2 7"/>
+  </g>
+</svg>

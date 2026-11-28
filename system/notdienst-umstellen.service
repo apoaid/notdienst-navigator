@@ -1,0 +1,8 @@
+[Unit]
+Description=Notdienst-Navigator – gewählte Version übernehmen
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/notdienst/system/update.sh --umstellen
