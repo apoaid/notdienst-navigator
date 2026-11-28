@@ -240,6 +240,11 @@ class NetMan:
                                  f"http://notdienst.local oder http://{ip} öffnen "
                                  "(geschützt mit Ihrem Gerätepasswort)."}
             log.info("Neues WLAN %s verbunden (%s)", ssid, ip)
+            # Gerät könnte mit einem alten Stand ausgeliefert sein: in 15 Minuten (wenn die
+            # Einrichtung meist fertig ist) einmal das Programm aktualisieren. Neustart nur,
+            # wenn es wirklich etwas Neues gab. Systempakete/Geodaten folgen in der Nacht.
+            sh("systemd-run", "--collect", "--on-active=15min", "--unit=notdienst-erstupdate",
+               os.path.join(config.BASE, "system", "update.sh"), "--umstellen")
         else:
             nm("connection", "delete", CON_WIFI_NEW)
             hint = "Passwort falsch?" if "secrets" in msg.lower() or "802-1x" in msg.lower() \
