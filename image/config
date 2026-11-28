@@ -1,0 +1,18 @@
+# pi-gen-Einstellungen für das SD-Image des Notdienst-Navigators (siehe image/LIESMICH.md)
+IMG_NAME="notdienst-navigator"
+RELEASE="trixie"
+DEPLOY_COMPRESSION="xz"
+COMPRESSION_LEVEL=6
+# nur Raspberry Pi OS Lite (stage0–2) + unsere Stufe, ohne Zwischen-Images
+STAGE_LIST="stage0 stage1 stage2 stage-notdienst"
+TARGET_HOSTNAME="notdienst"
+LOCALE_DEFAULT="de_DE.UTF-8"
+KEYBOARD_KEYMAP="de"
+KEYBOARD_LAYOUT="German"
+TIMEZONE_DEFAULT="Europe/Berlin"
+WPA_COUNTRY="DE"
+# Gerät wird nur über die Einrichtungsseite bedient: kein SSH, Wartungsbenutzer gesperrt
+ENABLE_SSH=0
+FIRST_USER_NAME="wartung"
+DISABLE_FIRST_BOOT_USER_RENAME=1
+# FIRST_USER_PASS setzt bauen.sh auf einen Zufallswert, der nirgends gespeichert wird

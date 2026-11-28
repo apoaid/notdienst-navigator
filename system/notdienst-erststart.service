@@ -1,0 +1,15 @@
+[Unit]
+Description=Notdienst-Navigator – Imager-Voreinstellungen einmalig übernehmen (erster Start)
+# nur beim allerersten Start des SD-Images
+ConditionPathExists=!/var/lib/notdienst/erststart-erledigt
+After=cloud-final.service NetworkManager.service
+Wants=NetworkManager.service
+Before=notdienst-netman.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/notdienst/system/erststart.sh
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=multi-user.target
