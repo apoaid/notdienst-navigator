@@ -20,7 +20,9 @@ log = logging.getLogger("dienste")
 
 FETCH_DAYS_BACK = 1
 FETCH_DAYS_AHEAD = 21   # drei Wochen Vorrat: Anzeige läuft auch ohne Netz weiter
-RETRY_MIN, RETRY_MAX = 10 * 60, 20 * 60   # nach Fehler: neuer Versuch nach 10–20 min (gestreut)
+RETRY_MIN, RETRY_MAX = 10 * 60, 20 * 60   # nach Fehler: neuer Versuch nach 10–20 min (gestreut) …
+RETRY_CAP = 2 * 3600                      # … bei anhaltendem Fehler immer seltener, höchstens alle 2 h
+# (ist der Server der Kammer gestört, sollen ihn nicht hunderte Geräte im Minutentakt bedrängen)
 STALE_AFTER = 26 * 3600                    # älter als das -> Warnung auf dem Bildschirm
 FAIL_ALARM_AFTER = 60 * 60                 # tägliche Abfrage seit 1 h erfolglos -> Warnung
 
@@ -73,6 +75,7 @@ class Dienste:
         self.last_error = None
         self.next_retry = 0
         self.failing_since = None  # Zeitpunkt des ersten fehlgeschlagenen Versuchs
+        self.fail_count = 0
         self._geo_cache = {}
         self._corrections = {}
         self._load_corrections()
@@ -108,7 +111,7 @@ class Dienste:
         von = (now - dt.timedelta(days=FETCH_DAYS_BACK)).strftime("%Y%m%d")
         bis = (now + dt.timedelta(days=FETCH_DAYS_AHEAD)).strftime("%Y%m%d")
         url = config.DATA_URL.format(von=von, bis=bis, plz=plz)
-        req = urllib.request.Request(url, headers={"User-Agent": "Notdienst-Navigator/1.0 (Raspberry Pi)"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Notdienst-Navigator/1.0 (Schaufenster-Anzeige; +https://github.com/apoaid/notdienst-navigator)"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             raw = resp.read()
         entries = parse_csv(raw.decode("utf-8", errors="replace"))
@@ -151,10 +154,14 @@ class Dienste:
         try:
             self.fetch(plz)
             self.failing_since = None
+            self.fail_count = 0
         except Exception as e:  # Netzfehler, Serverfehler, kaputte CSV
             self.last_error = f"{type(e).__name__}: {e}"
             self.failing_since = self.failing_since or time.time()
-            self.next_retry = time.time() + random.randint(RETRY_MIN, RETRY_MAX)
+            faktor = 2 ** min(self.fail_count, 4)   # 1, 2, 4, 8, 16
+            self.fail_count += 1
+            self.next_retry = time.time() + min(random.randint(RETRY_MIN, RETRY_MAX) * faktor,
+                                                RETRY_CAP + random.randint(0, 900))
             log.warning("Laden fehlgeschlagen: %s", self.last_error)
 
     def run_forever(self, get_settings):

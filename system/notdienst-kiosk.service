@@ -21,7 +21,8 @@ Environment=XCURSOR_PATH=/opt/notdienst/system/cursor XCURSOR_THEME=unsichtbar X
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do /usr/bin/curl -fs http://127.0.0.1/api/health >/dev/null && exit 0; sleep 1; done; exit 0'
 # Startbild stehen lassen, bis der Browser das erste Bild zeichnet (+ = als root)
 ExecStartPre=-+/usr/bin/plymouth quit --retain-splash
-ExecStart=/usr/bin/cage -d -- /usr/bin/chromium \
+# kiosk-start.sh stellt den Bildtakt ein (30 Hz, siehe dort) und startet dann Chromium
+ExecStart=/usr/bin/cage -d -- /opt/notdienst/system/kiosk-start.sh \
   --kiosk --lang=de --accept-lang=de-DE,de --noerrdialogs --disable-infobars --no-first-run --incognito \
   --disable-session-crashed-bubble --disable-features=Translate,TranslateUI,MediaRouter \
   --check-for-update-interval=31536000 --password-store=basic \

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nächtliche Aktualisierung (Timer notdienst-update, 03:15 + bis zu 45 min Zufall):
+# Nächtliche Aktualisierung (Timer notdienst-update: feste Zufallszeit je Gerät, 01:30–04:30):
 #   1. Systempakete (Sicherheitsupdates von Raspberry Pi OS / Debian)
 #   2. Programm: neuester Stand vom Zweig "stabil" – oder die auf der Einrichtungsseite fest
 #      gewählte ältere Version (Git-Tag). Ist die gewählte Version in versionen.json als
@@ -32,6 +32,13 @@ export DEBIAN_FRONTEND=noninteractive
 if [ $UMSTELLEN = 0 ] && apt-get update -q; then
   apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade \
     || { echo "Upgrade fehlgeschlagen – Reparaturversuch"; dpkg --configure -a; apt-get -y -f install; }
+  # Pakete, die eine neuere Programmversion braucht, auf älteren Geräten nachinstallieren
+  # (Liste in system/pakete-nachruesten.txt des bisher installierten Stands)
+  if [ -f "$DIR/system/pakete-nachruesten.txt" ]; then
+    FEHLT=$(grep -v '^#' "$DIR/system/pakete-nachruesten.txt" | while read -r p; do
+      [ -n "$p" ] && ! dpkg -s "$p" >/dev/null 2>&1 && echo "$p"; done)
+    [ -n "$FEHLT" ] && apt-get install -y -q --no-install-recommends $FEHLT
+  fi
   apt-get -y -q autoremove --purge
   apt-get -q clean
 fi

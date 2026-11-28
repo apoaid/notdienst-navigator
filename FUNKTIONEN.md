@@ -28,7 +28,8 @@
 - **Einmal täglich** neu geladen, zu einer **festen Zufallszeit je Gerät zwischen 05:00 und
   07:45 Uhr**: vor dem Dienstwechsel, und gestreut, damit der Server nicht überlastet wird
 - War das Gerät aus, holt es den Abruf nach dem Einschalten sofort nach
-- Bei einem Fehler gibt es automatisch neue Versuche alle 10–20 Minuten
+- Bei einem Fehler gibt es automatisch neue Versuche: zuerst nach 10–20 Minuten, bei anhaltender
+  Störung immer seltener (höchstens alle 2 Stunden), damit der Server nicht bedrängt wird
 - **3 Wochen Vorrat**: Auch ohne Internet zeigt das Gerät weiter die richtigen Dienste
 - **Warnung bei Problemen**: Ist der Abruf länger als 1 Stunde fehlgeschlagen oder sind die
   Daten älter als 26 Stunden, erscheint am Fernseher ein **rot blinkender Warnbalken**.
@@ -99,9 +100,10 @@
 - Der Code ist mit dem geheimen Schlüssel der Kammer **digital unterschrieben** (Ed25519); das
   Gerät prüft ihn offline mit dem öffentlichen Schlüssel. Er gilt nur für die eine Apotheke
   (Telefonnummer + PLZ, Schreibweise der Nummer egal) und **ein Jahr**; Erinnerung 30 Tage vor Ablauf
-- Dankeschön: **Jahreszeiten-Effekte** (Schnee, Blüten, Pusteblumen, Blätter; dezent, 15
-  Bilder/s, auf dem Pi 3 getestet) und ein Dankestext mit der Organisation, **ohne Betrag**.
-  Effekte abschaltbar, dann nur der Text
+- Dankeschön: **Jahreszeiten-Effekte** (Schnee, Blüten, Pusteblumen, Blätter; dezent) und ein
+  Dankestext mit der Organisation, **ohne Betrag**. Die Teilchen bewegt allein die Grafikeinheit
+  (CSS-Animation), und der Fernseher wird auf 30 Hz gestellt, wenn er das kann: So läuft es auf dem
+  Pi 3 gleichmäßig mit 30 Bildern/s, ohne Ruckeln. Effekte abschaltbar, dann nur der Text
 
 ## Kennzeichnung
 - **Versionsnummer** klein unten rechts am Fernseher, auf der Einrichtungsseite unter
@@ -116,7 +118,8 @@
   Anzeige und der Einrichtungsseite (Logo, sobald vorhanden; bis dahin als Schriftzug)
 
 ## Wartung und Updates
-- **Jede Nacht** (03:15 Uhr + Zufall): Sicherheitsupdates des Systems, Programm-Update
+- **Jede Nacht** (feste Zufallszeit je Gerät zwischen 01:30 und 04:30 Uhr, damit nicht alle
+  Geräte gleichzeitig GitHub und die Paketserver abfragen): Sicherheitsupdates des Systems, Programm-Update
   (nur geprüfte Stände, Zweig „stabil“), neue Kartendaten, falls vorhanden, danach Neustart
 - **Monatlich** baut GitHub die Karten- und Adressdaten automatisch neu
 - **Werksreset** ohne Werkzeug: Textdatei auf die SD-Karte legen
