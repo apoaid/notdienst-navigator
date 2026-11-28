@@ -19,10 +19,12 @@
   header { display: flex; align-items: center; gap: 30px; padding: 0 44px; background: #fff;
            border-bottom: 6px solid var(--rot); }
   header img { height: 118px; }
-  header .titel { flex: 1; }
+  header .titel { flex: 1; min-width: 0; }
   header h1 { font-size: 76px; letter-spacing: 1px; line-height: 1; font-weight: 700; }
   header h1 span { color: var(--rot); }
-  header .zeitraum { font-size: 30px; color: var(--grau); margin-top: 8px; }
+  header .zeitraum { font-size: 30px; color: var(--grau); margin-top: 8px; white-space: nowrap;
+                     overflow: hidden; text-overflow: ellipsis; }
+  header.mit-logo .zeitraum .zusatz { display: none; }   /* sonst zu lang neben dem eigenen Logo */
   header .eigenlogo { max-height: 112px; max-width: 400px; object-fit: contain; }
   header .uhr { text-align: right; }
   header .uhr .zeit { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -56,10 +58,12 @@
           place-items: center; text-align: center; padding: 60px; font-size: 40px; line-height: 1.4; }
   .leer b { color: var(--rot); }
 
-  .rechts { display: grid; grid-template-rows: 480px 1fr; gap: 22px; min-height: 0; }
+  /* Karte nimmt den Rest – so passt der Kasten mit Öffnungszeiten, Fußtext und Dank immer ganz hinein */
+  .rechts { display: grid; grid-template-rows: minmax(300px, 1fr) auto; gap: 22px; min-height: 0; }
   .karte { position: relative; border-radius: 18px; overflow: hidden; background: #f3f0ea;
            box-shadow: 0 3px 10px rgba(0,0,0,.08); min-height: 0; }
-  .karte img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* unten bündig, damit der OSM-Hinweis nie abgeschnitten wird */
+  .karte img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; display: block; }
   .karte .legende { position: absolute; left: 14px; top: 14px; background: rgba(255,255,255,.9);
                     border-radius: 10px; padding: 8px 14px; font-size: 20px; display: flex; gap: 10px; align-items: center; }
   .karte .legende i { width: 22px; height: 22px; border-radius: 5px; background: var(--blau); display: inline-block; }
@@ -203,6 +207,7 @@ function karteApo(e) {
 
 function zeigeLogo(url) {
   const img = $("#eigenlogo");
+  document.querySelector("header").classList.toggle("mit-logo", !!url);
   if (!url) { img.hidden = true; img.removeAttribute("src"); return; }
   if (img.getAttribute("src") !== url) img.src = url;
   img.hidden = false;
@@ -212,7 +217,13 @@ function zeigeDienst(d) {
   if (EINBRENNSCHUTZ !== (d.burnin !== false)) { EINBRENNSCHUTZ = d.burnin !== false; skalieren(); }
   zeigeLogo(d.logo);
   const until = d.until ? fmtZeit(d.until) : null;
-  $("#zeitraum").textContent = until ? `Dienstbereit bis ${until} · die nächstgelegenen Apotheken` : " ";
+  const zr = $("#zeitraum");
+  zr.textContent = until ? `Dienstbereit bis ${until}` : " ";
+  if (until) {
+    const z = document.createElement("span");
+    z.className = "zusatz"; z.textContent = " · die nächstgelegenen Apotheken";
+    zr.appendChild(z);
+  }
   let liste;
   if (d.items.length) {
     liste = d.items.map(karteApo).join("");
