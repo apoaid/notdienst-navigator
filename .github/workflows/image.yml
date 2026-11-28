@@ -31,13 +31,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # gh nicht im pi-gen-Ordner raten lassen (das ist ein Klon von RPi-Distro/pi-gen)
           cd image/pi-gen/deploy
           ls -la
           DATEI=$(ls *.img.xz | head -1)
           NEU="notdienst-navigator-$(date -u +%Y-%m-%d).img.xz"
           mv "$DATEI" "$NEU"
           sha256sum "$NEU" > "$NEU.sha256"
-          gh release view sd-image >/dev/null 2>&1 || \
-            gh release create sd-image --title "SD-Image (zum Aufspielen mit dem Raspberry Pi Imager)" \
+          gh release view sd-image --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create sd-image --repo "$GITHUB_REPOSITORY" --title "SD-Image (zum Aufspielen mit dem Raspberry Pi Imager)" \
               --notes "Mit dem Raspberry Pi Imager auf eine microSD-Karte schreiben (Gerät: Raspberry Pi 3B+ oder neuer, Betriebssystem: „Eigenes Image“). Anleitung: ANLEITUNG.md. Enthält Raspberry Pi OS Lite und Daten © OpenStreetMap-Mitwirkende (ODbL)."
-          gh release upload sd-image "$NEU" "$NEU.sha256" --clobber
+          gh release upload sd-image --repo "$GITHUB_REPOSITORY" "$NEU" "$NEU.sha256" --clobber
