@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notdienst-Navigator – Freischaltcode für Spenden-Apotheken</title>
+<!-- Läuft komplett im Browser (auch als GitHub-Pages-Seite). Es wird nichts hochgeladen oder
+     gespeichert: Der geheime Schlüssel wird nur aus der Datei gelesen und bleibt auf diesem PC. -->
+<style>
+  :root { --rot: #c8102e; --grau: #666; --hg: #f2efea; --ok: #1a7f37; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--hg);
+         color: #1b1b1b; font-size: 16px; line-height: 1.5; }
+  header { background: #fff; border-bottom: 4px solid var(--rot); padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 2px 0 0; color: var(--grau); }
+  main { max-width: 760px; margin: 0 auto; padding: 18px; }
+  section { background: #fff; border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 15px; }
+  input, textarea { width: 100%; font-size: 16px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 9px; font-family: inherit; }
+  textarea { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 13px; height: 110px; }
+  button { font-size: 16px; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--rot); color: #fff;
+           font-weight: 600; cursor: pointer; margin: 12px 8px 0 0; }
+  button.zweit { background: #e9e4dc; color: #222; }
+  .hinweis { font-size: 14px; color: var(--grau); }
+  .meldung { padding: 10px 12px; border-radius: 9px; margin-top: 12px; font-size: 15px; }
+  .ok { background: #e6f4ea; color: var(--ok); } .fehler { background: #fde8eb; color: var(--rot); }
+  .zeile { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  ol li { margin-bottom: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Freischaltcode für Spenden-Apotheken</h1>
+  <p>Notdienst-Navigator · für die ausstellende Stelle (z. B. Apothekerkammer)</p>
+</header>
+<main>
+
+<section>
+  <h2>So funktioniert es</h2>
+  <ol>
+    <li>Die Apotheke spendet an eine gemeinnützige Organisation ihrer Wahl und schickt Ihnen den Spendenbescheid.</li>
+    <li>Sie laden hier Ihre Schlüsseldatei, füllen das Formular aus (Apotheke, Telefon, PLZ, Organisation, Datum) und erzeugen den Code.</li>
+    <li>Die Apotheke fügt den Code auf der Einrichtungsseite ihres Geräts ein. Ein Jahr lang zeigt der Bildschirm
+      dann Jahreszeiten-Grüße und einen Dank für die Spende (ohne Betrag).</li>
+  </ol>
+  <p class="hinweis"><b>Datenschutz:</b> Diese Seite arbeitet nur in Ihrem Browser. Nichts wird hochgeladen oder
+    gespeichert. Ihr geheimer Schlüssel verlässt diesen Computer nicht.</p>
+  <div id="kein-crypto" class="meldung fehler" hidden>Dieser Browser kann die nötige Unterschrift (Ed25519) nicht
+    erzeugen. Bitte einen aktuellen Chrome, Edge, Firefox oder Safari verwenden.</div>
+</section>
+
+<section>
+  <h2>1. Schlüsseldatei laden</h2>
+  <input type="file" id="datei" accept=".json,application/json">
+  <div id="schluessel-msg"></div>
+  <details style="margin-top:14px"><summary>Noch keine Schlüsseldatei? (nur einmal nötig)</summary>
+    <p class="hinweis">Erzeugt ein neues Schlüsselpaar. Die <b>geheime Schlüsseldatei</b> wird heruntergeladen:
+      Bewahren Sie sie sicher auf (z. B. im Passwort-Tresor oder auf einem USB-Stick im Tresor) und geben Sie sie
+      nicht weiter. Wer sie hat, kann Codes ausstellen. Den angezeigten <b>öffentlichen Schlüssel</b> schicken
+      Sie an ApoAid; er wird ins Programm eingetragen, danach erkennen alle Geräte Ihre Codes.</p>
+    <button class="zweit" id="neu-btn" type="button">Neues Schlüsselpaar erzeugen</button>
+    <div id="neu-ausgabe" hidden>
+      <label>Öffentlicher Schlüssel (an ApoAid schicken)</label>
+      <textarea id="oeffentlich" readonly style="height:60px"></textarea>
+    </div>
+  </details>
+</section>
+
+<section>
+  <h2>2. Angaben zur Apotheke</h2>
+  <label for="name">Name der Apotheke</label>
+  <input id="name" placeholder="z. B. Marien-Apotheke" autocomplete="off">
+  <div class="zeile">
+    <div><label for="plz">PLZ</label><input id="plz" inputmode="numeric" maxlength="5" placeholder="66111" autocomplete="off"></div>
+    <div><label for="tel">Telefonnummer der Apotheke</label>
+      <input id="tel" inputmode="tel" placeholder="z. B. 0681 123456" autocomplete="off"></div>
+  </div>
+  <p class="hinweis" id="pruef-vorschau">Das Gerät prüft den Code anhand von <b>Telefonnummer und PLZ</b>. Die Schreibweise der
+    Nummer ist egal (+49, 0049, Schrägstrich, Leerzeichen).</p>
+  <label for="org">Gemeinnützige Organisation <span class="hinweis">(aus dem Spendenbescheid)</span></label>
+  <input id="org" placeholder="z. B. Kinderhospiz Saarland e. V." autocomplete="off">
+  <label for="bis">Gültig bis <span class="hinweis">(auf das Kalendersymbol tippen; vorgeschlagen: heute in einem Jahr)</span></label>
+  <input id="bis" type="date" style="max-width:240px">
+  <div><button id="erzeugen" type="button">Code erzeugen</button></div>
+  <div id="code-msg"></div>
+</section>
+
+<section id="ergebnis" hidden>
+  <h2>3. Code an die Apotheke schicken</h2>
+  <textarea id="code" readonly></textarea>
+  <button id="kopieren" type="button">Code kopieren</button>
+  <a id="mail" class="zweit" href="#"><button class="zweit" type="button">Als E-Mail öffnen</button></a>
+  <p class="hinweis">Die Apotheke fügt den Code auf der Einrichtungsseite ihres Geräts unter „Spende &amp; Dankeschön“ ein.
+    Der Code passt nur zu dieser Apotheke (Telefonnummer und PLZ) und gilt bis zum angegebenen Datum.</p>
+</section>
+
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let SCHLUESSEL = null;
+
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64urlZuStd = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); return s + "=".repeat((4 - s.length % 4) % 4); };
+function meldung(id, text, ok) { $(id).innerHTML = text ? `<div class="meldung ${ok ? "ok" : "fehler"}">${text}</div>` : ""; }
+
+(async () => {   // Ed25519 im Browser vorhanden?
+  try { await crypto.subtle.generateKey({name: "Ed25519"}, true, ["sign", "verify"]); }
+  catch (e) { $("#kein-crypto").hidden = false; }
+})();
+
+// Telefonnummer vereinheitlichen – gleiche Regel wie notdienst/spende.py → telefon()
+function telefon(s) {
+  s = (s || "").trim().replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
+  if (s.startsWith("+49")) s = "0" + s.slice(3);
+  else if (s.startsWith("0049")) s = "0" + s.slice(4);
+  s = s.replace(/\+/g, "");
+  if (s.startsWith("00")) s = s.slice(1);
+  return s;
+}
+function vorschau() {
+  const t = telefon($("#tel").value), p = $("#plz").value.trim();
+  $("#pruef-vorschau").innerHTML = (t || p)
+    ? `Das Gerät prüft: Telefon <b>${esc(t || "–")}</b> und PLZ <b>${esc(p || "–")}</b>. Die Schreibweise der Nummer ist egal (+49, 0049, Schrägstrich, Leerzeichen).`
+    : $("#pruef-vorschau").innerHTML;
+}
+$("#tel").oninput = vorschau; $("#plz").oninput = vorschau;
+$("#bis").min = new Date().toISOString().slice(0, 10);
+
+const inEinemJahr = new Date(); inEinemJahr.setFullYear(inEinemJahr.getFullYear() + 1);
+$("#bis").value = inEinemJahr.toISOString().slice(0, 10);
+
+$("#datei").onchange = async () => {
+  const f = $("#datei").files[0];
+  if (!f) return;
+  try {
+    const jwk = JSON.parse(await f.text());
+    SCHLUESSEL = await crypto.subtle.importKey("jwk", jwk, {name: "Ed25519"}, false, ["sign"]);
+    meldung("#schluessel-msg", `Schlüssel geladen${jwk.aussteller ? " (" + esc(jwk.aussteller) + ")" : ""}. Öffentlicher Teil: <code>${esc(b64urlZuStd(jwk.x))}</code>`, true);
+  } catch (e) {
+    SCHLUESSEL = null;
+    meldung("#schluessel-msg", "Diese Datei ist keine gültige Schlüsseldatei.", false);
+  }
+};
+
+$("#neu-btn").onclick = async () => {
+  const aussteller = prompt("Name der ausstellenden Stelle (z. B. Apothekerkammer des Saarlandes):", "");
+  if (aussteller === null) return;
+  const paar = await crypto.subtle.generateKey({name: "Ed25519"}, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", paar.privateKey);
+  jwk.aussteller = aussteller;
+  const blob = new Blob([JSON.stringify(jwk, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "notdienst-navigator-schluessel-GEHEIM.json";
+  a.click();
+  $("#oeffentlich").value = b64urlZuStd(jwk.x);
+  $("#neu-ausgabe").hidden = false;
+};
+
+$("#erzeugen").onclick = async () => {
+  if (!SCHLUESSEL) return meldung("#code-msg", "Bitte zuerst oben die Schlüsseldatei laden.", false);
+  const n = $("#name").value.trim(), p = $("#plz").value.trim(), o = $("#org").value.trim(), b = $("#bis").value;
+  const t = telefon($("#tel").value);
+  const fehlt = [!n && "Name", !/^\d{5}$/.test(p) && "fünfstellige PLZ", !/^0\d{5,}$/.test(t) && "Telefonnummer mit Vorwahl",
+                 !o && "Organisation", !b && "Datum"].filter(Boolean);
+  if (fehlt.length) return meldung("#code-msg", "Bitte ausfüllen: " + fehlt.join(", ") + ".", false);
+  const daten = new TextEncoder().encode(JSON.stringify({v: 2, n, t, p, o, b}));
+  const sig = await crypto.subtle.sign({name: "Ed25519"}, SCHLUESSEL, daten);
+  const code = b64url(daten) + "." + b64url(sig);
+  $("#code").value = code;
+  $("#ergebnis").hidden = false;
+  meldung("#code-msg", "Code erzeugt.", true);
+  const datum = new Date(b + "T12:00").toLocaleDateString("de-DE");
+  const text = `Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihre Spende an ${o}!\n\n` +
+    `Mit dem folgenden Freischaltcode zeigt Ihr Notdienst-Navigator bis zum ${datum} Jahreszeiten-Grüße ` +
+    `und einen Dank für Ihre Spende. Bitte auf der Einrichtungsseite des Geräts unter „Spende & Dankeschön“ einfügen:\n\n${code}\n\n` +
+    `Der Code gilt nur für ${n} (Telefon ${t}, PLZ ${p}). Bitte achten Sie darauf, dass auf dem Gerät ` +
+    `(Abschnitt 1) dieselbe Telefonnummer und PLZ eingetragen sind.\n\nMit freundlichen Grüßen`;
+  $("#mail").href = `mailto:?subject=${encodeURIComponent("Freischaltcode Notdienst-Navigator – Danke für Ihre Spende")}&body=${encodeURIComponent(text)}`;
+};
+
+$("#kopieren").onclick = async () => {
+  await navigator.clipboard.writeText($("#code").value).catch(() => { $("#code").select(); document.execCommand("copy"); });
+  $("#kopieren").textContent = "Kopiert ✔";
+  setTimeout(() => $("#kopieren").textContent = "Code kopieren", 2000);
+};
+</script>
+</body>
+</html>

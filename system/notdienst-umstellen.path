@@ -1,0 +1,8 @@
+[Unit]
+Description=Notdienst-Navigator – Versionswahl beobachten
+
+[Path]
+PathChanged=/var/lib/notdienst/version_wahl.json
+
+[Install]
+WantedBy=multi-user.target

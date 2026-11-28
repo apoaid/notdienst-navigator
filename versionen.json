@@ -1,0 +1,6 @@
+{
+  "_hinweis": "Liste aller freigegebenen Versionen (neueste zuerst). Jede Version ist ein Git-Tag v<Nummer>. Ändert sich z. B. das Format der Notdienstdaten, bei den betroffenen alten Versionen \"funktioniert\": false und einen \"grund\" eintragen – sie erscheinen dann rot und sind nicht mehr wählbar. Geräte, die eine solche Version fest gewählt haben, kehren nachts von selbst zur neuesten zurück.",
+  "versionen": [
+    {"version": "1.0", "tag": "v1.0", "datum": "2026-11-28", "neu": "Erste Fassung", "funktioniert": true, "grund": ""}
+  ]
+}

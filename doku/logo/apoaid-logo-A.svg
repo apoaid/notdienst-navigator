@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 360" role="img" aria-label="APO AID">
+  <title>APO AID</title>
+  <!-- Ein großes A, dessen Querbalken als Linie nach rechts weiterläuft:
+       oben „P0“ (= APO), unten „1D“ (= AID).
+       Der Stamm des P ist eine freundliche Schlange im weißen Kittel. -->
+  <style>
+    .d { fill: none; stroke: #1F2A33; stroke-linecap: round; stroke-linejoin: round; }
+    .g { fill: none; stroke: #12A150; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- großes A mit verlängertem Querbalken -->
+  <path class="d" stroke-width="34" d="M20,340 L130,20 L240,340"/>
+  <path class="d" stroke-width="30" d="M70,185 H405"/>
+
+  <!-- ===== obere Zeile: P0 ===== -->
+  <!-- Bauch des P -->
+  <path class="d" stroke-width="22" d="M240,80 H262 A26,26 0 0 1 262,132 H244"/>
+  <!-- Schlange: Hals und Kopf -->
+  <rect x="214" y="56" width="22" height="34" fill="#12A150"/>
+  <ellipse cx="225" cy="48" rx="23" ry="20" fill="#12A150"/>
+  <circle cx="216" cy="44" r="6" fill="#fff"/>
+  <circle cx="234" cy="44" r="6" fill="#fff"/>
+  <circle cx="217.5" cy="45" r="3" fill="#1F2A33"/>
+  <circle cx="235.5" cy="45" r="3" fill="#1F2A33"/>
+  <circle cx="209" cy="54" r="3.5" fill="#F7A1A8" opacity=".8"/>
+  <circle cx="241" cy="54" r="3.5" fill="#F7A1A8" opacity=".8"/>
+  <path d="M216,55 Q225,63 234,55" fill="none" stroke="#1F2A33" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M225,61 v7 l-3,4 M225,68 l3,4" fill="none" stroke="#E2001A" stroke-width="2" stroke-linecap="round"/>
+  <!-- weißer Kittel = Stamm des P -->
+  <path d="M207,86 Q225,76 243,86 L248,160 H202 Z" fill="#fff" stroke="#1F2A33" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M215,83 L225,106 L235,83" fill="#12A150" stroke="#1F2A33" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M225,106 V160" stroke="#1F2A33" stroke-width="2.5"/>
+  <circle cx="221" cy="120" r="2" fill="#1F2A33"/>
+  <circle cx="221" cy="138" r="2" fill="#1F2A33"/>
+  <path d="M236,130 h8 M240,126 v8" stroke="#12A150" stroke-width="3" stroke-linecap="round"/>
+  <!-- 0 mit Apothekenkreuz -->
+  <ellipse class="g" cx="350" cy="105" rx="38" ry="52" stroke-width="20"/>
+  <path fill="#12A150" d="M342,80 h16 v17 h17 v16 h-17 v17 h-16 v-17 h-17 v-16 h17 z"/>
+
+  <!-- ===== untere Zeile: 1D ===== -->
+  <path class="g" stroke-width="24" d="M255,237 L277,215 V320"/>
+  <path class="d" stroke-width="22" d="M322,215 V320 H345 A52.5,52.5 0 0 0 345,215 Z"/>
+</svg>

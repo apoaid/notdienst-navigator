@@ -1,0 +1,17 @@
+[Unit]
+Description=Notdienst-Navigator – Netzwerk-Wächter (WLAN / Access Point)
+After=NetworkManager.service
+Requires=NetworkManager.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+WorkingDirectory=/opt/notdienst
+Environment=PYTHONPATH=/opt/notdienst PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m notdienst.netman
+Restart=always
+RestartSec=5
+WatchdogSec=300
+
+[Install]
+WantedBy=multi-user.target
