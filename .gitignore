@@ -6,3 +6,4 @@ data/geo.sqlite.neu
 data/geo.version
 *.osm.pbf
 tools/sd-sudo-freischalten.sh
+image/pi-gen/

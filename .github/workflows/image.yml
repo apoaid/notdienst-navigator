@@ -1,0 +1,43 @@
+# Baut das fertige SD-Image (Raspberry Pi OS Lite + Notdienst-Navigator) mit pi-gen
+# und legt es als Release "sd-image" ab. Nur von Hand starten (Actions → SD-Image → Run workflow).
+name: SD-Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      zweig:
+        description: "Programmstand im Image (Zweig)"
+        default: "stabil"
+
+permissions:
+  contents: write
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Platz schaffen (pi-gen braucht ~20 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+      - name: Image bauen
+        env:
+          NOTDIENST_BRANCH: ${{ inputs.zweig }}
+        run: bash image/bauen.sh
+      - name: Als Release hochladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd image/pi-gen/deploy
+          ls -la
+          DATEI=$(ls *.img.xz | head -1)
+          NEU="notdienst-navigator-$(date -u +%Y-%m-%d).img.xz"
+          mv "$DATEI" "$NEU"
+          sha256sum "$NEU" > "$NEU.sha256"
+          gh release view sd-image >/dev/null 2>&1 || \
+            gh release create sd-image --title "SD-Image (zum Aufspielen mit dem Raspberry Pi Imager)" \
+              --notes "Mit dem Raspberry Pi Imager auf eine microSD-Karte schreiben (Gerät: Raspberry Pi 3B+ oder neuer, Betriebssystem: „Eigenes Image“). Anleitung: ANLEITUNG.md. Enthält Raspberry Pi OS Lite und Daten © OpenStreetMap-Mitwirkende (ODbL)."
+          gh release upload sd-image "$NEU" "$NEU.sha256" --clobber

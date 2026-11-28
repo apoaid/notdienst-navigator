@@ -8,6 +8,11 @@ SRC="$(pwd)"
 DEST=/opt/notdienst
 
 [ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
+# Läuft das hier beim Bau des SD-Images (pi-gen, chroot)? Dann nichts anfassen, was ein
+# laufendes System braucht (NetworkManager, hostnamectl, Dienste starten).
+IMAGE=0
+systemd-detect-virt -q --chroot 2>/dev/null && IMAGE=1
+[ "${NOTDIENST_IMAGE:-0}" = 1 ] && IMAGE=1
 . "$SRC/system/quelle.conf"
 
 echo "== Pakete"
@@ -40,11 +45,11 @@ if [ ! -f "$DEST/data/geo.sqlite" ]; then
 fi
 find "$DEST" -name __pycache__ -prune -exec rm -rf {} +
 chown -R root:root "$DEST"
-chmod +x "$DEST/system/update.sh"
+chmod +x "$DEST/system/update.sh" "$DEST/system/erststart.sh" "$DEST/system/kiosk-start.sh"
 install -d -o notdienst -g notdienst -m 0750 /var/lib/notdienst /var/lib/notdienst/cache
 
 echo "== Systemeinstellungen"
-hostnamectl set-hostname notdienst
+if [ "$IMAGE" = 1 ]; then echo notdienst > /etc/hostname; else hostnamectl set-hostname notdienst; fi
 sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tnotdienst/' /etc/hosts
 grep -q '^127.0.1.1' /etc/hosts || echo -e "127.0.1.1\tnotdienst" >> /etc/hosts
 command -v raspi-config >/dev/null && raspi-config nonint do_wifi_country DE || true
@@ -56,22 +61,13 @@ install -d /etc/systemd/journald.conf.d /etc/systemd/system.conf.d
 install -m 0644 system/journald-notdienst.conf /etc/systemd/journald.conf.d/notdienst.conf
 install -m 0644 system/watchdog-notdienst.conf /etc/systemd/system.conf.d/notdienst-watchdog.conf
 
-# Ein bereits (z. B. im Raspberry Pi Imager) eingerichtetes WLAN übernehmen
-if ! nmcli -t -f NAME connection show | grep -qx notdienst-wlan; then
-  OLD=$(nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless" && $1!="notdienst-ap" {print $1; exit}')
-  if [ -n "${OLD:-}" ]; then
-    echo "   übernehme vorhandenes WLAN-Profil '$OLD'"
-    nmcli connection modify "$OLD" connection.id notdienst-wlan connection.autoconnect-retries 0
-  fi
+# Ein im Raspberry Pi Imager eingerichtetes WLAN übernehmen, cloud-init danach abschalten.
+# Beim Bau des SD-Images (chroot, nichts läuft) geschieht das erst beim ersten Start des Geräts.
+if [ "$IMAGE" = 1 ]; then
+  echo "   (SD-Image: Übernahme beim ersten Start, notdienst-erststart.service)"
+else
+  bash system/erststart.sh
 fi
-# Trixie-Imager legt WLAN per netplan an; NM hat es oben als eigene Datei übernommen.
-# Die netplan-Vorlage beiseitelegen, sonst entsteht beim Start ein zweites Profil.
-for f in /etc/netplan/*.yaml; do
-  [ -f "$f" ] && grep -q 'wifis:' "$f" || continue
-  install -d -m 0700 /var/lib/notdienst/netplan-alt
-  mv "$f" /var/lib/notdienst/netplan-alt/
-  echo "   netplan-WLAN-Vorlage $(basename "$f") nach /var/lib/notdienst/netplan-alt verschoben"
-done
 
 # HDMI auch erzwingen, wenn der Fernseher beim Start aus ist
 CMDLINE=/boot/firmware/cmdline.txt; [ -f $CMDLINE ] || CMDLINE=/boot/cmdline.txt
@@ -92,16 +88,13 @@ dtoverlay=disable-bt
 EOT
 fi
 
-# cloud-init (Imager-Ersteinrichtung) ist erledigt; sonst überschreibt es bei jedem Start
-# u. a. /etc/hosts mit dem alten Namen
-[ -d /etc/cloud ] && touch /etc/cloud/cloud-init.disabled
-
 # Startbild beim Einschalten statt Textmeldungen
 bash system/startbild/einrichten.sh
 
 # Unnötiges abschalten (schneller Start, weniger RAM)
 for s in bluetooth hciuart ModemManager triggerhappy cups; do
-  systemctl disable --now "$s" 2>/dev/null || true
+  if [ "$IMAGE" = 1 ]; then systemctl disable "$s" 2>/dev/null || true
+  else systemctl disable --now "$s" 2>/dev/null || true; fi
 done
 systemctl enable avahi-daemon.service
 
@@ -109,7 +102,7 @@ echo "== Dienste"
 for u in notdienst-web.service notdienst-netman.service notdienst-kiosk.service \
          notdienst-wachhund.service notdienst-wachhund.timer \
          notdienst-update.service notdienst-update.timer \
-         notdienst-umstellen.service notdienst-umstellen.path; do
+         notdienst-umstellen.service notdienst-umstellen.path notdienst-erststart.service; do
   install -m 0644 "system/$u" /etc/systemd/system/
 done
 systemctl daemon-reload
@@ -117,6 +110,8 @@ systemctl set-default graphical.target
 systemctl disable getty@tty1.service 2>/dev/null || true
 systemctl enable notdienst-web.service notdienst-netman.service notdienst-kiosk.service \
   notdienst-wachhund.timer notdienst-update.timer notdienst-umstellen.path
+# Beim fertigen Image einmal beim ersten Start; bei der Installation auf dem Pi ist es schon erledigt
+[ "$IMAGE" = 1 ] && systemctl enable notdienst-erststart.service
 
 echo
 echo "Fertig. Bitte neu starten:  sudo reboot"
