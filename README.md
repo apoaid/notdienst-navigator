@@ -5,6 +5,18 @@ Notdienst-Apotheken** mit Adresse, Telefon, Entfernung (Luftlinie), QR-Kontaktka
 und einer Karte. Alles läuft **auf dem Pi**: kein Cloud-Dienst, keine Karten-API.
 Aus dem Internet wird nur einmal täglich die Notdienst-CSV geladen.
 
+![Daueranzeige im Schaufenster](doku/bilder/anzeige.png)
+*Die Daueranzeige (echtes Bildschirmfoto vom Pi, Beispielapotheke „Muster-Apotheke“, mit Herbst-Grüßen)*
+
+| Einrichtung am Handy | | |
+|---|---|---|
+| ![Apotheke und Öffnungszeiten](doku/bilder/handy-apotheke.png) | ![Logo, Fußtext und Einbrennschutz](doku/bilder/handy-bildschirm.png) | ![Spende und Freischaltcode](doku/bilder/handy-spende.png) |
+
+![Einrichtungsbildschirm am Fernseher](doku/bilder/einrichtung-tv.png)
+*Ein neues Gerät zeigt am Fernseher, was man bereitlegen soll, und zwei QR-Codes zum Einrichten per Handy.*
+
+**Ausprobieren ohne Pi:** siehe [Lokal testen](#lokal-testen-ohne-pi) – läuft auf jedem Linux-PC (oder Mac) mit Python 3.
+
 ## Aufbau
 
 | Teil | Datei | Aufgabe |
@@ -88,10 +100,31 @@ straßengenau. Korrekturen: `/var/lib/notdienst/korrekturen.csv` mit `Name;PLZ;B
 
 ## Lokal testen (ohne Pi)
 
-```bash
-NOTDIENST_BASE=$PWD NOTDIENST_STATE=/tmp/nd NOTDIENST_RUN=/tmp/nd NOTDIENST_PORT=8080 python3 -m notdienst.server
-```
-Dann `http://localhost:8080/anzeige` und `http://localhost:8080/einrichtung` öffnen.
+Die Anzeige und die Einrichtungsseite laufen auch auf einem normalen PC – ideal zum Ausprobieren
+oder Mitentwickeln. WLAN-Hotspot, Startbild und Watchdog gibt es dabei natürlich nicht.
+
+1. Holen und die zwei Python-Pakete installieren (Debian/Ubuntu/Raspberry Pi OS):
+   ```bash
+   git clone https://github.com/apoaid/notdienst-navigator.git
+   cd notdienst-navigator
+   sudo apt install python3-segno python3-cryptography
+   ```
+   Andere Systeme: `pip install segno cryptography` (am besten in einer venv).
+2. Die Adressdatenbank holen (≈ 45 MB, liegt nicht im Repository):
+   ```bash
+   mkdir -p data
+   curl -fL -o data/geo.sqlite https://github.com/apoaid/notdienst-navigator/releases/download/geodaten/geo.sqlite
+   ```
+3. Starten (Einstellungen landen in `/tmp/nd`, Port 8080 statt 80):
+   ```bash
+   NOTDIENST_BASE=$PWD NOTDIENST_STATE=/tmp/nd NOTDIENST_RUN=/tmp/nd NOTDIENST_PORT=8080 python3 -m notdienst.server
+   ```
+4. Im Browser öffnen:
+   * <http://localhost:8080/einrichtung> – zuerst Apotheke eintragen und speichern (beim ersten Mal ohne Passwort)
+   * <http://localhost:8080/anzeige> – die Daueranzeige; mit F11 im Vollbild, am besten in 1920 × 1080
+
+Zum Zurücksetzen einfach `/tmp/nd` löschen. Der Spenden-Freischaltcode lässt sich nur mit einem
+Code testen, der mit einem der Schlüssel in `notdienst/spende.py` unterschrieben ist.
 
 ## Offen / noch zu tun
 
