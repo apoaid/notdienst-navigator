@@ -27,6 +27,8 @@ jobs:
         env:
           NOTDIENST_BRANCH: ${{ inputs.zweig }}
         run: bash image/bauen.sh
+      - name: Image prüfen
+        run: sudo bash image/pruefen.sh image/pi-gen/deploy/*.img.xz
       - name: Als Release hochladen
         env:
           GH_TOKEN: ${{ github.token }}
