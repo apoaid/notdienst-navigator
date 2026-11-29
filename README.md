@@ -60,9 +60,17 @@ Warnbalken**, und auch die Einrichtungsseite zeigt die Warnung.
 
 ## Installation auf dem Pi
 
+**Fertiges SD-Image (neu, noch nicht auf einem echten Gerät getestet):** Im Release
+[`sd-image`](https://github.com/apoaid/notdienst-navigator/releases/tag/sd-image) liegt
+Raspberry Pi OS Lite mit fertig installiertem Notdienst-Navigator. Mit dem Raspberry Pi Imager
+als „Eigenes Image“ auf die microSD-Karte schreiben, einstecken, fertig. Wie es gebaut und vor
+dem Hochladen automatisch geprüft wird: [image/LIESMICH.md](image/LIESMICH.md).
+
+**Oder von Hand auf ein frisches Raspberry Pi OS Lite:**
+
 1. **Raspberry Pi OS Lite (64-bit)** mit dem Raspberry Pi Imager aufspielen. Dabei SSH aktivieren
    und optional schon das WLAN eintragen (es wird übernommen).
-2. Auf dem Pi: `curl -fsSL https://raw.githubusercontent.com/<REPO>/stabil/einrichten-online.sh | sudo bash`
+2. Auf dem Pi: `curl -fsSL https://raw.githubusercontent.com/apoaid/notdienst-navigator/stabil/einrichten-online.sh | sudo bash`
    Das holt das Programm per git nach `/opt/notdienst` und die Geodaten vom Release `geodaten`.
 3. `sudo reboot`
 
