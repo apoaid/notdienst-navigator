@@ -10,7 +10,7 @@ M=$(mktemp -d)
 mount -o ro "${LOOP}p2" "$M" && mount -o ro "${LOOP}p1" "$M/boot/firmware"
 FEHLER=0
 pruef() { if eval "$2"; then echo "OK      $1"; else echo "FEHLER  $1"; FEHLER=1; fi; }
-an() { [ -e "$M/etc/systemd/system/$2.wants/$1" ]; }
+an() { [ -L "$M/etc/systemd/system/$2.wants/$1" ]; }   # -L: Links zeigen absolut ins Image-System
 pruef "Programm in /opt/notdienst (git)"          "[ -d $M/opt/notdienst/.git ]"
 pruef "Geodaten vorhanden"                          "[ -s $M/opt/notdienst/data/geo.sqlite ]"
 pruef "notdienst-web aktiv"                         "an notdienst-web.service multi-user.target"
@@ -23,13 +23,14 @@ pruef "SSH aus"                                     "! an ssh.service multi-user
 pruef "Kein Benutzer-Assistent (userconfig)"        "! ls $M/etc/systemd/system/*.wants/userconfig.service >/dev/null 2>&1"
 pruef "Wartungsbenutzer gesperrt"                   "grep -q '^wartung:!' $M/etc/shadow"
 pruef "Kein NOPASSWD-sudo"                          "! grep -rqs NOPASSWD $M/etc/sudoers.d/"
-pruef "machine-id leer (pro Gerät neu)"             "[ ! -s $M/etc/machine-id ]"
+pruef "machine-id leer (pro Gerät neu)"             "[ ! -s $M/etc/machine-id ] || grep -qx uninitialized $M/etc/machine-id"
 pruef "Startbild (Plymouth-Theme)"                  "[ -f $M/usr/share/plymouth/themes/notdienst/startbild.png ]"
 pruef "cmdline: HDMI erzwungen, quiet splash"       "grep -q 'video=HDMI-A-1' $M/boot/firmware/cmdline.txt && grep -q 'splash' $M/boot/firmware/cmdline.txt"
 pruef "config.txt: Watchdog"                        "grep -q 'dtparam=watchdog=on' $M/boot/firmware/config.txt"
 pruef "Hostname notdienst"                          "grep -qx notdienst $M/etc/hostname"
 pruef "keine Einstellungen/Geheimnisse vorab"       "[ ! -e $M/var/lib/notdienst/config.json ]"
 echo "--- cmdline.txt:"; cat "$M/boot/firmware/cmdline.txt"
+echo "--- /etc/machine-id: $(cat $M/etc/machine-id 2>/dev/null | head -c 12)… ($(wc -c < $M/etc/machine-id 2>/dev/null) Bytes)"
 echo "--- /etc/notdienst-image:"; cat "$M/etc/notdienst-image" 2>/dev/null
 umount "$M/boot/firmware" "$M"; losetup -d "$LOOP"; rm -f "$IMG"; rmdir "$M"
 exit $FEHLER
