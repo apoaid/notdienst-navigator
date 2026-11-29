@@ -11,6 +11,7 @@ import http.server
 import json
 import logging
 import os
+import re
 import secrets
 import socketserver
 import sys
@@ -30,7 +31,9 @@ from . import version as versionen
 
 log = logging.getLogger("server")
 WEB = os.path.join(config.BASE, "web")
-OWN_HOSTS = {"localhost", "127.0.0.1", "10.42.0.1", "notdienst.local", "notdienst"}
+OWN_HOSTS = {"localhost", "127.0.0.1", "10.42.0.1"}
+# notdienst.local, bei mehreren Geräten im selben Netz auch notdienst-2.local usw. (Avahi)
+OWN_NAME = re.compile(r"notdienst(-\d+)?(\.local)?")
 SESSIONS = {}  # token -> Ablaufzeit
 SESSION_TTL = 3600
 LOGO_TYPEN = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp", "svg": "image/svg+xml"}
@@ -103,7 +106,7 @@ class App:
             "now": now.isoformat(timespec="seconds"),
             "configured": cfg["configured"],
             "version": version(), "brand": brand(),
-            "net": {k: net.get(k) for k in ("mode", "ssid", "ip", "ap_ssid", "online", "apply", "updated")},
+            "net": {k: net.get(k) for k in ("mode", "ssid", "ip", "ap_ssid", "online", "apply", "updated", "lan_name")},
             "data": {
                 "ok": self.dienste.health()[0],
                 "warning": self.dienste.health()[1],
@@ -115,7 +118,7 @@ class App:
         }
         ap_ip = net.get("ap_ip") or "10.42.0.1"
         out["setup"] = {"ssid": net.get("ap_ssid") or "Notdienst", "url": f"http://{ap_ip}",
-                        "lan_url": "http://notdienst.local"}
+                        "lan_url": "http://" + (net.get("lan_name") or "notdienst.local")}
         if not cfg["configured"]:
             # Ersteinrichtung: Passwort steht auf dem Bildschirm, damit man sich verbinden kann
             pw = cfg.get("ap_password", "")
@@ -223,7 +226,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         url = urllib.parse.urlsplit(self.path)
         p = url.path
         host = (self.headers.get("Host") or "").split(":")[0].lower()
-        if host and host not in OWN_HOSTS and not host.replace(".", "").isdigit():
+        if (host and host not in OWN_HOSTS and not OWN_NAME.fullmatch(host)
+                and not host.replace(".", "").isdigit()):
             # fremder Hostname (Captive-Portal-Prüfung des Handys) -> Einrichtungsseite
             ap_ip = APP.net().get("ap_ip") or "10.42.0.1"
             return self.redirect(f"http://{ap_ip}/einrichtung")

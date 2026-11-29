@@ -304,6 +304,9 @@ Es gibt zwei Wege. Sie brauchen dafür Ihr Passwort aus Schritt 6.
 **Weg A: über das Apotheken-WLAN (Handy oder PC im selben Netz)**
 Im Browser **`http://notdienst.local`** öffnen. Klappt das nicht (bei manchen
 Android-Handys), nehmen Sie Weg B.
+Haben Sie **zwei Geräte** im selben Netz, heißt das zweite von selbst
+**`http://notdienst-2.local`** (ein drittes `notdienst-3.local`) und behält diesen Namen.
+Welches Gerät welchen Namen hat, steht auf der Einstellungsseite unter „Zustand“ → „Adresse“.
 
 **Weg B: über das Einrichtungs-WLAN (klappt immer)**
 1. Gerät **ausstecken, wieder einstecken**

@@ -49,9 +49,12 @@ chmod +x "$DEST/system/update.sh" "$DEST/system/erststart.sh" "$DEST/system/kios
 install -d -o notdienst -g notdienst -m 0750 /var/lib/notdienst /var/lib/notdienst/cache
 
 echo "== Systemeinstellungen"
-if [ "$IMAGE" = 1 ]; then echo notdienst > /etc/hostname; else hostnamectl set-hostname notdienst; fi
-sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tnotdienst/' /etc/hosts
-grep -q '^127.0.1.1' /etc/hosts || echo -e "127.0.1.1\tnotdienst" >> /etc/hosts
+# Gerätename notdienst; ein schon auf notdienst-2 usw. ausgewichenes Gerät behält seinen Namen
+NAME=notdienst
+if [ "$IMAGE" != 1 ]; then case "$(hostname)" in notdienst-[0-9]*) NAME=$(hostname);; esac; fi
+if [ "$IMAGE" = 1 ]; then echo "$NAME" > /etc/hostname; else hostnamectl set-hostname "$NAME"; fi
+sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$NAME/" /etc/hosts
+grep -q '^127.0.1.1' /etc/hosts || echo -e "127.0.1.1\t$NAME" >> /etc/hosts
 command -v raspi-config >/dev/null && raspi-config nonint do_wifi_country DE || true
 install -m 0644 system/tmpfiles-notdienst.conf /etc/tmpfiles.d/notdienst.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/notdienst.conf
