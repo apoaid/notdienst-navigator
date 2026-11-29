@@ -67,6 +67,8 @@
 - Das Ergebnis der WLAN-Verbindung erscheint **groß auf dem Fernseher**
 - Später erreichbar im Apotheken-Netz unter **http://notdienst.local**, oder über das
   Einrichtungs-WLAN nach dem Aus- und Einstecken
+- **Mehrere Geräte im selben Netz**: Das zweite nennt sich von selbst
+  **notdienst-2.local** (dann -3 usw.) und behält den Namen dauerhaft
 
 ## Netzwerk
 - **WLAN oder Netzwerkkabel**
@@ -85,6 +87,9 @@
   Hängengebliebenes neu
 - **Hardware-Watchdog**: hängt das ganze System, startet der Pi nach 15 Sekunden neu
 - Selbstüberwachung der Dienste durch systemd (Watchdog-Meldungen)
+- **Internet-Prüfung** etwa stündlich (Zufallsabstand), nur ein kurzer Verbindungsaufbau zu
+  öffentlichen DNS-Diensten (Cloudflare, Quad9, Google), nie zum Server der Kammer; bei
+  Störung alle 5 Minuten, nach jedem WLAN-Wechsel sofort
 - Längere Zeit kein Internet: zuerst Neustart des Netzwerks, später des ganzen Geräts
   (höchstens alle 6 Stunden)
 - Protokolle nur im Arbeitsspeicher: schont die SD-Karte

@@ -60,6 +60,11 @@ NICHT_MOEGLICH = {
 }
 
 
+def lan_name():
+    net = config.read_json(config.NET_STATUS, {}) or {}
+    return net.get("lan_name") or "notdienst.local"
+
+
 def _familie(dom):
     for key in ("gmx", "gmail", "googlemail", "t-online", "web.de", "outlook", "hotmail", "live.", "msn."):
         if dom.startswith(key) or dom == key:
@@ -153,7 +158,7 @@ class Melder:
                          "Die Anzeige im Schaufenster zeigt einen roten Warnbalken. Bitte prüfen:\n"
                          "  1. Funktioniert das Internet in der Apotheke?\n"
                          "  2. Gerät aus- und wieder einstecken.\n"
-                         "  3. Einrichtungsseite öffnen (http://notdienst.local) und den Zustand ansehen.")
+                         f"  3. Einrichtungsseite öffnen (http://{lan_name()}) und den Zustand ansehen.")
                     self.st["sent"] = now
                     self._save()
             elif self.st.get("need_ok_mail"):

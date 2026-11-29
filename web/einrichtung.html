@@ -366,7 +366,7 @@ function status(d) {
   $("#status").innerHTML = `
     <dt>Verbindung</dt><dd>${esc(modus)}${n.ssid ? " – " + esc(n.ssid) : ""}</dd>
     <dt>Internet</dt><dd class="${n.online ? "gruen" : "rot"}">${n.online ? "ja" : "nein"}</dd>
-    ${n.ip ? `<dt>Adresse</dt><dd>${esc(n.ip)}</dd>` : ""}
+    ${n.ip ? `<dt>Adresse</dt><dd>${n.mode !== "ap" && n.lan_name ? "http://" + esc(n.lan_name) + " oder " : ""}${esc(n.ip)}</dd>` : ""}
     <dt>Notdienstdaten</dt><dd>${esc(daten)}${d.data.covered_until ? " (reichen bis " + new Date(d.data.covered_until).toLocaleDateString("de-DE") + ")" : ""}</dd>
     <dt>Version</dt><dd>${esc(d.version || "?")}</dd>
     <dt>Tägliche Abfrage</dt><dd>um ${esc(d.data.fetch_time)} Uhr</dd>

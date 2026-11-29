@@ -13,6 +13,8 @@ import json
 import logging
 import os
 import pwd
+import random
+import re
 import socket
 import subprocess
 import sys
@@ -32,11 +34,15 @@ LOST_GRACE = 120     # so lange darf das WLAN weg sein, bevor der AP kommt
 AP_FALLBACK = 180    # so lange bleibt der AP an, bevor das WLAN erneut versucht wird
 STATION_IDLE = 120   # nach Abmelden des letzten Handys noch so lange warten
 CONNECT_WAIT = 45
-# Internet-Test jede Minute: NICHT gegen den Notdienst-Server der Kammer (250 Geräte x 1440 Tests
-# am Tag sähen dort wie ein Angriff aus), sondern gegen große öffentliche DNS-Dienste, die für
-# Millionen Anfragen gebaut sind. Erreichbar = mindestens einer antwortet; GitHub als Rückfall,
-# falls ein Firmen-Router DNS nach außen sperrt.
+# Internet-Test: NICHT gegen den Notdienst-Server der Kammer, sondern nur ein kurzer
+# Verbindungsaufbau (ohne Daten) zu großen öffentlichen DNS-Diensten (Cloudflare, Quad9,
+# Google), die für Milliarden Anfragen gebaut sind. Erreichbar = mindestens einer antwortet;
+# GitHub als Rückfall, falls ein Firmen-Router DNS nach außen sperrt.
+# Solange alles läuft nur etwa stündlich (Zufallsabstand), bei Störung alle 5 Minuten
+# (dann kommt ohnehin nichts draußen an) und sofort nach jedem Wechsel WLAN/AP/Kabel.
 ONLINE_HOSTS = [("1.1.1.1", 53), ("9.9.9.9", 53), ("8.8.8.8", 53), ("github.com", 443)]
+ONLINE_OK_MIN, ONLINE_OK_MAX = 45 * 60, 75 * 60
+ONLINE_FAIL = 5 * 60
 
 
 def sh(*args, timeout=60, check=False):
@@ -72,7 +78,10 @@ class NetMan:
         self.last_station = 0
         self.scan = []
         self.online = False
-        self.last_online_check = 0
+        self.next_online_check = 0
+        self.online_mode = None     # Betriebsart beim letzten Test
+        self.lan_name = None
+        self.lan_name_at = 0
         self.apply = None
         self.started = time.time()
         self.boot_window = uptime() < 600  # nur nach echtem Neustart, nicht nach Dienst-Neustart
@@ -105,9 +114,9 @@ class NetMan:
         return out.split("/")[0].split("|")[0].strip() if out else None
 
     def check_online(self):
-        if time.time() - self.last_online_check < 60:
+        if self.mode == self.online_mode and time.time() < self.next_online_check:
             return self.online
-        self.last_online_check = time.time()
+        self.online_mode = self.mode
         self.online = False
         for host in ONLINE_HOSTS:
             try:
@@ -116,7 +125,36 @@ class NetMan:
                 break
             except OSError:
                 continue
+        pause = random.randint(ONLINE_OK_MIN, ONLINE_OK_MAX) if self.online else ONLINE_FAIL
+        self.next_online_check = time.time() + pause
         return self.online
+
+    def mdns_name(self):
+        """Name im Apotheken-Netz. Gibt es dort schon ein Gerät 'notdienst.local', nennt Avahi
+        dieses hier von selbst 'notdienst-2.local' (dann -3 usw.) – deshalb den echten Namen
+        abfragen statt 'notdienst.local' anzunehmen."""
+        if time.time() - self.lan_name_at < 60:
+            return self.lan_name
+        self.lan_name_at = time.time()
+        r = sh("busctl", "--system", "call", "org.freedesktop.Avahi", "/",
+               "org.freedesktop.Avahi.Server", "GetHostNameFqdn", timeout=5)
+        name = r.stdout.strip().split('"')[1] if r.returncode == 0 and '"' in r.stdout else ""
+        self.lan_name = name.lower() or None
+        self.namen_festhalten()
+        return self.lan_name
+
+    def namen_festhalten(self):
+        """Hat Avahi wegen eines zweiten Geräts auf 'notdienst-2' ausweichen müssen, diesen
+        Namen als festen Gerätenamen übernehmen. Sonst könnten die beiden Geräte die Namen
+        nach jedem Stromausfall tauschen (wer zuerst startet, bekommt 'notdienst')."""
+        if not self.lan_name or not re.fullmatch(r"notdienst-\d+\.local", self.lan_name):
+            return
+        neu = self.lan_name[:-len(".local")]
+        if socket.gethostname() == neu:
+            return
+        log.info("Name im Netz schon vergeben -> Gerätename jetzt %s", neu)
+        sh("hostnamectl", "set-hostname", neu)
+        sh("sed", "-i", f"s/^127\\.0\\.1\\.1.*/127.0.1.1\\t{neu}/", "/etc/hosts")
 
     # ---------- Profile ----------
     def ensure_ap_profile(self, password):
@@ -244,7 +282,7 @@ class NetMan:
             ip = self.ip()
             self.apply = {"state": "ok", "ssid": ssid, "ts": time.time(),
                           "msg": f"Einstellungen später ändern: im Apotheken-WLAN am Handy oder PC "
-                                 f"http://notdienst.local oder http://{ip} öffnen "
+                                 f"http://{self.mdns_name() or 'notdienst.local'} oder http://{ip} öffnen "
                                  "(geschützt mit Ihrem Gerätepasswort)."}
             log.info("Neues WLAN %s verbunden (%s)", ssid, ip)
             # Gerät könnte mit einem alten Stand ausgeliefert sein: in 15 Minuten (wenn die
@@ -330,6 +368,7 @@ class NetMan:
             "wifi_ssid": self.wifi_ssid_configured(),
             "ip": self.ip("eth0") if self.mode == "ethernet" else self.ip() if self.mode == "client" else AP_IP,
             "online": self.check_online(),
+            "lan_name": self.mdns_name(),
             "scan": self.scan,
             "apply": self.apply,
             "updated": time.time(),
