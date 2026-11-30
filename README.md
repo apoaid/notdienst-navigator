@@ -150,6 +150,17 @@ Nach einer Änderung an `web/marke.svg` das Startbild neu erzeugen:
 Das Logo ist © saarcastic, alle Rechte vorbehalten, und steht nicht unter der Lizenz des Codes –
 siehe [doku/logo/RECHTE.md](doku/logo/RECHTE.md).
 
+## Lizenz
+
+Der Notdienst-Navigator ist freie Software: Sie dürfen das Programm nach den Bedingungen der
+**GNU General Public License, Version 3** ([LICENSE](LICENSE)) nutzen, weitergeben und verändern.
+Veränderte Fassungen müssen wieder unter der GPLv3 und mit Quelltext weitergegeben werden.
+Das Programm wird ohne jede Gewährleistung bereitgestellt.
+
+Ausgenommen sind das ApoAid-Logo (© saarcastic, alle Rechte vorbehalten, siehe
+[doku/logo/RECHTE.md](doku/logo/RECHTE.md)), die Bilder in `doku/bilder/imager/` (CC BY-SA 4.0, siehe
+dort) sowie Karten- und Adressdaten (© OpenStreetMap-Mitwirkende, ODbL).
+
 ## Offen / noch zu tun
 
 * **Auf echter Hardware testen:** Access Point, Captive Portal, Kiosk-Browser, Leistung des Pi 3B+
