@@ -2,7 +2,7 @@
 <!-- Vorlage für das Startbild (system/startbild/startbild.png, 1920×1080, füllt den Bildschirm).
      Erzeugen:  firefox --headless --window-size=1920,1080 --screenshot startbild.png file://…/tools/startbild.html
      Die Checkliste steht genauso auf dem Einrichtungsbildschirm (web/anzeige.html, zeigeSetup).
-     Sobald es ein ApoAid-Logo gibt, unten „bereitgestellt von“ austauschen. -->
+     Unten steht das ApoAid-Logo aus web/marke.svg. -->
 <html lang="de"><head><meta charset="utf-8"><style>
   html, body { margin: 0; width: 1920px; height: 1080px; background: #eeebe6; overflow: hidden; }
   body { font-family: "Liberation Sans", Arimo, sans-serif; color: #1b1b1b; display: flex; flex-direction: column;
@@ -24,7 +24,8 @@
                border-radius: 6px; }
   li small { display: block; font-size: 22px; color: #5b5b5b; }
   .fuss { position: absolute; bottom: 30px; font-size: 22px; color: #a8a299; }
-  .fuss b { letter-spacing: .5px; }
+  .fuss { display: flex; align-items: center; gap: 16px; }
+  .fuss img { height: 96px; }
 </style></head><body>
   <div class="kopf">
     <img src="../web/apotheken-a.svg" alt="">
@@ -47,5 +48,5 @@
       </ul></div>
     </div>
   </div>
-  <div class="fuss">bereitgestellt von <b>ApoAid</b></div>
+  <div class="fuss">bereitgestellt von <img src="../web/marke.svg" alt="ApoAid"></div>
 </body></html>

@@ -120,7 +120,7 @@
   Notdienstdaten geändert haben), sind **rot markiert und gesperrt**; Geräte auf so einer
   Version kehren nachts von selbst zur neuesten zurück
 - Dezent **„bereitgestellt von ApoAid“** auf dem Einrichtungsbildschirm, in der Fußzeile der
-  Anzeige und der Einrichtungsseite (Logo, sobald vorhanden; bis dahin als Schriftzug)
+  Anzeige und der Einrichtungsseite (als Logo aus `web/marke.svg`, auch auf dem Startbild)
 
 ## Wartung und Updates
 - **Jede Nacht** (feste Zufallszeit je Gerät zwischen 01:30 und 04:30 Uhr, damit nicht alle
