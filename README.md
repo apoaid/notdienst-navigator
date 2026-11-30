@@ -63,7 +63,9 @@ Warnbalken**, und auch die Einrichtungsseite zeigt die Warnung.
 **Fertiges SD-Image (neu, noch nicht auf einem echten Gerät getestet):** Im Release
 [`sd-image`](https://github.com/apoaid/notdienst-navigator/releases/tag/sd-image) liegt
 Raspberry Pi OS Lite mit fertig installiertem Notdienst-Navigator. Mit dem Raspberry Pi Imager
-als „Eigenes Image“ auf die microSD-Karte schreiben, einstecken, fertig. Wie es gebaut und vor
+als „Eigenes Image“ auf die microSD-Karte schreiben, einstecken, fertig. Bebilderte Schritt-für-Schritt-Anleitung:
+[ANLEITUNG.md, Kapitel 10](ANLEITUNG.md#sd-karte-selbst-beschreiben). Direkter Download:
+[notdienst-navigator.img.xz](https://github.com/apoaid/notdienst-navigator/releases/download/sd-image/notdienst-navigator.img.xz). Wie es gebaut und vor
 dem Hochladen automatisch geprüft wird: [image/LIESMICH.md](image/LIESMICH.md).
 
 **Oder von Hand auf ein frisches Raspberry Pi OS Lite:**
