@@ -17,6 +17,40 @@ Aus dem Internet wird nur einmal täglich die Notdienst-CSV geladen.
 
 **Ausprobieren ohne Pi:** siehe [Lokal testen](#lokal-testen-ohne-pi) – läuft auf jedem Linux-PC (oder Mac) mit Python 3.
 
+## SD-Karte mit einem Klick (Windows)
+
+So kommt der Notdienst-Navigator auf die microSD-Karte für den Raspberry Pi. Sie brauchen einen
+Windows-PC (Windows 10 oder 11) mit Kartenleser und eine **microSD-Karte ab 8 GB**
+(empfohlen 16 oder 32 GB).
+
+1. **[Notdienst-Navigator-SD-Karte.exe herunterladen](https://github.com/apoaid/notdienst-navigator/releases/download/sd-karte/Notdienst-Navigator-SD-Karte.exe)**
+   und doppelklicken.
+
+   > [!IMPORTANT]
+   > **Windows warnt beim ersten Start** („Der Computer wurde durch Windows geschützt“), weil
+   > das Programm nicht kostenpflichtig signiert ist: auf **„Weitere Informationen“** und dann
+   > **„Trotzdem ausführen“** klicken. Danach fragt Windows, ob das Programm Änderungen vornehmen
+   > darf: **„Ja“** (es muss direkt auf die Speicherkarte schreiben).
+
+2. **Karte einstecken und auswählen.** Das Programm zeigt nur Speicherkarten und USB-Laufwerke an,
+   nie die Festplatte des PCs. Haken setzen „Karte darf gelöscht werden“, dann **Bespielen**
+   und die Sicherheitsfrage mit **Ja** beantworten.
+3. **Warten.** Das Programm lädt das fertige System (beim ersten Mal etwa 1 GB, danach liegt es
+   auf dem PC bereit), prüft den Download, schreibt die Karte und liest sie zur Kontrolle
+   zurück. Insgesamt etwa **10 bis 20 Minuten**. Fragt Windows zwischendurch, ob ein Laufwerk
+   formatiert werden soll: **Abbrechen** klicken.
+4. **Fertig.** Karte in den Pi, HDMI zum Fernseher, Strom einstecken. Der Fernseher zeigt nach
+   2 bis 3 Minuten einen QR-Code; damit richten Sie am Handy Apotheke und WLAN ein
+   ([Anleitung, Kapitel 3](ANLEITUNG.md#3-ersteinrichtung-mit-dem-smartphone)).
+   Für die nächste Karte einfach auf **„Weitere Karte“** klicken.
+
+**Immer aktuell:** Das Image auf GitHub wird nur ab und zu neu gebaut. Das macht nichts: Etwa
+15 Minuten, nachdem der Pi zum ersten Mal im Internet ist, holt er sich **von selbst die neueste
+Programmversion**, danach jede Nacht. Systemupdates und neue Kartendaten kommen ebenfalls nachts.
+
+**Mac, Linux oder lieber von Hand:** mit dem Raspberry Pi Imager, Schritt für Schritt mit Bildern in
+[ANLEITUNG.md, Kapitel 10](ANLEITUNG.md#sd-karte-selbst-beschreiben).
+
 ## Aufbau
 
 | Teil | Datei | Aufgabe |
@@ -32,6 +66,7 @@ Aus dem Internet wird nur einmal täglich die Notdienst-CSV geladen.
 | Oberflächen | [web/anzeige.html](web/anzeige.html), [web/einrichtung.html](web/einrichtung.html) | Fernseher (1920×1080) und Handy |
 | System | [system/](system/), [install.sh](install.sh) | systemd-Dienste, nächtliches Update, Hardware-Watchdog |
 | Werkzeuge | [tools/build_geodata.py](tools/build_geodata.py), [tools/vorschau.py](tools/vorschau.py) | Geodaten bauen, Vorschau-HTML |
+| SD-Karte bespielen (Windows) | [windows/karte-schreiben.ps1](windows/karte-schreiben.ps1) | Fenster-Assistent: Image laden, prüfen, auf die Karte schreiben, zurücklesen; als .exe verpackt von [.github/workflows/sd-karte.yml](.github/workflows/sd-karte.yml) |
 
 ## Datenquelle
 
@@ -63,7 +98,8 @@ Warnbalken**, und auch die Einrichtungsseite zeigt die Warnung.
 **Fertiges SD-Image (neu, noch nicht auf einem echten Gerät getestet):** Im Release
 [`sd-image`](https://github.com/apoaid/notdienst-navigator/releases/tag/sd-image) liegt
 Raspberry Pi OS Lite mit fertig installiertem Notdienst-Navigator. Mit dem Raspberry Pi Imager
-als „Eigenes Image“ auf die microSD-Karte schreiben, einstecken, fertig. Bebilderte Schritt-für-Schritt-Anleitung:
+als „Eigenes Image“ auf die microSD-Karte schreiben, einstecken, fertig. Unter Windows geht es noch einfacher
+mit dem [Ein-Klick-Programm](#sd-karte-mit-einem-klick-windows). Bebilderte Schritt-für-Schritt-Anleitung:
 [ANLEITUNG.md, Kapitel 10](ANLEITUNG.md#sd-karte-selbst-beschreiben). Direkter Download:
 [notdienst-navigator.img.xz](https://github.com/apoaid/notdienst-navigator/releases/download/sd-image/notdienst-navigator.img.xz). Wie es gebaut und vor
 dem Hochladen automatisch geprüft wird: [image/LIESMICH.md](image/LIESMICH.md).
