@@ -135,13 +135,23 @@ oder Mitentwickeln. WLAN-Hotspot, Startbild und Watchdog gibt es dabei natürlic
 Zum Zurücksetzen einfach `/tmp/nd` löschen. Der Spenden-Freischaltcode lässt sich nur mit einem
 Code testen, der mit einem der Schlüssel in `notdienst/spende.py` unterschrieben ist.
 
+## ApoAid-Logo ändern
+
+Das Logo liegt als `web/marke.svg` (Entwürfe und Vorschauen in `doku/logo/`). Es erscheint in der
+Fußzeile der Anzeige, auf dem Einrichtungsbildschirm, auf der Einrichtungsseite und auf dem Startbild.
+Nach einer Änderung an `web/marke.svg` das Startbild neu erzeugen:
+
+    firefox --headless --window-size=1920,1080 --screenshot system/startbild/startbild.png file://$PWD/tools/startbild.html
+
+Über das normale Update kommt beides auf die Geräte; das Startbild wird dabei automatisch übernommen.
+
+Das Logo ist © saarcastic, alle Rechte vorbehalten, und steht nicht unter der Lizenz des Codes –
+siehe [doku/logo/RECHTE.md](doku/logo/RECHTE.md).
+
 ## Offen / noch zu tun
 
 * **Auf echter Hardware testen:** Access Point, Captive Portal, Kiosk-Browser, Leistung des Pi 3B+
 * `web/apotheken-a.svg` ist ein **Platzhalter**: durch das offizielle Apotheken-A der ABDA ersetzen
-* **ApoAid-Logo**, sobald vorhanden: als `web/marke.svg` ablegen (erscheint dann im Kopf der
-  Einrichtungsseite) und in [tools/startbild.html](tools/startbild.html) einsetzen, daraus
-  `system/startbild/startbild.png` neu erzeugen (Startbild beim Einschalten, per Plymouth)
 * Fertiges SD-Karten-Abbild (pi-gen), damit Apotheken nur noch die Karte einstecken
 
 Karten- und Adressdaten © OpenStreetMap-Mitwirkende, ODbL.
