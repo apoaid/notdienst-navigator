@@ -1,0 +1,35 @@
+# Baut Notdienst-Navigator-SD-Karte.exe (Windows-Assistent zum Bespielen der SD-Karte) und legt
+# sie als Release "sd-karte" ab. Laeuft von selbst, wenn sich der Assistent im Zweig stabil aendert.
+name: SD-Karten-Programm (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [stabil]
+    paths: ["windows/karte-schreiben.ps1", "windows/setup-exe/**", ".github/workflows/sd-karte.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: sudo apt-get update && sudo apt-get install -y nsis librsvg2-bin icoutils
+      - name: Symbol aus dem Logo
+        working-directory: windows/setup-exe
+        run: |
+          for g in 16 24 32 48 64 128 256; do rsvg-convert -w $g -h $g ../../doku/logo/apoaid-icon.svg -o i$g.png; done
+          icotool -c -o apoaid.ico i16.png i24.png i32.png i48.png i64.png i128.png i256.png
+      - name: Bauen
+        working-directory: windows/setup-exe
+        run: makensis setup.nsi && ls -la Notdienst-Navigator-SD-Karte.exe
+      - name: Als Release "sd-karte" veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view sd-karte >/dev/null 2>&1 || gh release create sd-karte --title "SD-Karte bespielen (Windows, ein Klick)" --notes-file windows/setup-exe/release-text.md
+          gh release edit sd-karte --notes-file windows/setup-exe/release-text.md
+          gh release upload sd-karte windows/setup-exe/Notdienst-Navigator-SD-Karte.exe --clobber

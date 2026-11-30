@@ -414,6 +414,18 @@ zweites Gerät aufbauen. Dafür brauchen Sie einen PC oder Mac mit Kartenleser u
 
 > **Achtung:** Alles, was auf der Karte ist, wird dabei gelöscht.
 
+> [!TIP]
+> **Am einfachsten unter Windows:**
+> [Notdienst-Navigator-SD-Karte.exe](https://github.com/apoaid/notdienst-navigator/releases/download/sd-karte/Notdienst-Navigator-SD-Karte.exe)
+> herunterladen und doppelklicken. Das Programm lädt alles selbst und führt Sie durch die
+> Schritte: Karte wählen, bestätigen, fertig. Windows warnt beim ersten Start („Der Computer
+> wurde durch Windows geschützt“): auf **„Weitere Informationen“** und dann **„Trotzdem
+> ausführen“** klicken. Mehr dazu im
+> [README](https://github.com/apoaid/notdienst-navigator#sd-karte-mit-einem-klick-windows).
+> Die folgenden Schritte brauchen Sie dann nicht.
+
+Mit dem Raspberry Pi Imager (Windows, Mac und Linux):
+
 ### Schritt 1: Image herunterladen
 
 Diese Datei herunterladen (etwa 830 MB):
