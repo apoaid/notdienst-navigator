@@ -37,10 +37,12 @@ jobs:
           cd image/pi-gen/deploy
           ls -la
           DATEI=$(ls *.img.xz | head -1)
-          NEU="notdienst-navigator-$(date -u +%Y-%m-%d).img.xz"
+          # fester Name, damit der Download-Link in der Anleitung immer gilt
+          NEU="notdienst-navigator.img.xz"
           mv "$DATEI" "$NEU"
           sha256sum "$NEU" > "$NEU.sha256"
+          NOTIZ="Stand: $(date -u +%d.%m.%Y). Direkt herunterladen: https://github.com/$GITHUB_REPOSITORY/releases/download/sd-image/notdienst-navigator.img.xz – dann mit dem Raspberry Pi Imager auf eine microSD-Karte schreiben (Gerät: Raspberry Pi 3, Betriebssystem: ganz unten „Use custom“ / „Eigenes Image“). Bebilderte Anleitung: https://github.com/$GITHUB_REPOSITORY/blob/main/ANLEITUNG.md#sd-karte-selbst-beschreiben. Enthält Raspberry Pi OS Lite und Daten © OpenStreetMap-Mitwirkende (ODbL)."
           gh release view sd-image --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create sd-image --repo "$GITHUB_REPOSITORY" --title "SD-Image (zum Aufspielen mit dem Raspberry Pi Imager)" \
-              --notes "Mit dem Raspberry Pi Imager auf eine microSD-Karte schreiben (Gerät: Raspberry Pi 3B+ oder neuer, Betriebssystem: „Eigenes Image“). Anleitung: ANLEITUNG.md. Enthält Raspberry Pi OS Lite und Daten © OpenStreetMap-Mitwirkende (ODbL)."
+            gh release create sd-image --repo "$GITHUB_REPOSITORY" --title "SD-Image (zum Aufspielen mit dem Raspberry Pi Imager)" --notes "$NOTIZ"
           gh release upload sd-image --repo "$GITHUB_REPOSITORY" "$NEU" "$NEU.sha256" --clobber
+          gh release edit sd-image --repo "$GITHUB_REPOSITORY" --notes "$NOTIZ"

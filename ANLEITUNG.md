@@ -401,3 +401,102 @@ Passwort vergessen    → Anleitung Kapitel 7 (Datei auf Speicherkarte)
 Roter Balken unten    → Internet/Router prüfen
 Version (unten rechts) → läuft gut mit: ____________  (Datum: ________)
 ```
+
+---
+
+<a id="sd-karte-selbst-beschreiben"></a>
+## 10. SD-Karte selbst beschreiben
+
+Normalerweise steckt die fertige Speicherkarte schon im Gerät. Diesen Abschnitt brauchen Sie
+nur, wenn Sie eine **neue Karte** machen wollen, z. B. weil die alte kaputt ist oder Sie ein
+zweites Gerät aufbauen. Dafür brauchen Sie einen PC oder Mac mit Kartenleser und eine
+**microSD-Karte mit mindestens 8 GB** (empfohlen: 16 oder 32 GB, Markenware).
+
+> **Achtung:** Alles, was auf der Karte ist, wird dabei gelöscht.
+
+### Schritt 1: Image herunterladen
+
+Diese Datei herunterladen (etwa 830 MB):
+
+**https://github.com/apoaid/notdienst-navigator/releases/download/sd-image/notdienst-navigator.img.xz**
+
+Die Datei **nicht entpacken**. Der Imager liest sie so, wie sie ist.
+
+### Schritt 2: Raspberry Pi Imager installieren
+
+Das kostenlose Programm gibt es unter **https://www.raspberrypi.com/software/** für Windows,
+macOS und Linux. Herunterladen, installieren und starten.
+
+Je nach Sprache Ihres Computers sind die Knöpfe deutsch oder englisch beschriftet. Die Bilder
+unten zeigen die englische Fassung; der Aufbau ist derselbe.
+
+### Schritt 3: Gerät wählen
+
+**Raspberry Pi 3** anklicken (gilt auch für den 3B+), dann **Weiter** („Next“).
+
+![Imager: Raspberry Pi 3 wählen](doku/bilder/imager/device-tab.png)
+
+### Schritt 4: Das heruntergeladene Image wählen
+
+In der Liste der Betriebssysteme **ganz nach unten** blättern und **„Eigenes Image“** („Use
+custom“) anklicken. Im Dateifenster die Datei `notdienst-navigator.img.xz` aus Schritt 1
+auswählen (meist im Ordner „Downloads“). Dann **Weiter**.
+
+![Imager: ganz unten „Use custom“ wählen](doku/bilder/imager/os-tab.png)
+
+### Schritt 5: Speicherkarte wählen
+
+Die Karte in den Kartenleser stecken. Im Imager **Ihre Karte** anklicken und **Weiter**.
+
+Prüfen Sie die **Größe**: Eine 32-GB-Karte erscheint z. B. als „29,7 GB“. Stimmt sie nicht oder
+erscheinen mehrere Laufwerke, lieber andere USB-Sticks und Karten abziehen. Den Haken bei
+„Systemlaufwerke ausblenden“ („Exclude system drives“) **drin lassen**.
+
+![Imager: die SD-Karte wählen](doku/bilder/imager/storage-tab.png)
+
+### Schritt 6: Anpassungen überspringen
+
+Fragt der Imager nach **Anpassungen** („Customisation“: Hostname, Benutzer, WLAN, SSH …),
+wählen Sie **„Überspringen“** („Skip customisation“) bzw. **„Nein“**. Der Notdienst-Navigator
+richtet sich selbst ein; WLAN und alles andere tragen Sie später am Handy ein
+(Kapitel 3). Bei einem eigenen Image lässt der Imager diesen Schritt meist ganz weg.
+
+### Schritt 7: Schreiben
+
+Der Imager zeigt eine Zusammenfassung. Bei Ihnen steht dort „Raspberry Pi 3“,
+„notdienst-navigator.img.xz“ und Ihre Karte, und **keine** Anpassungen (das Bild unten ist
+ein Beispiel mit Anpassungen). Auf **Schreiben** („Write“) klicken.
+
+![Imager: Zusammenfassung, dann Schreiben](doku/bilder/imager/write.png)
+
+Die Warnung, dass alles auf der Karte gelöscht wird, mit **„Ich verstehe, löschen und
+schreiben“** („I understand, erase and write“) bestätigen. Eventuell fragt der Computer nach
+Ihrem Passwort, weil der Imager auf die Karte schreiben darf.
+
+![Imager: Löschen bestätigen](doku/bilder/imager/are-you-sure.png)
+
+Jetzt schreibt der Imager die Karte und **prüft** sie danach. Das dauert zusammen etwa
+**5 bis 15 Minuten**. Die Prüfung bitte nicht abbrechen. Wenn „Fertig“ („Done“/„Finish“)
+erscheint, die Karte herausnehmen.
+
+> Windows meldet danach eventuell „Laufwerk muss formatiert werden“. Das ist normal:
+> **Abbrechen** klicken, **nicht formatieren**.
+
+### Schritt 8: Karte einsetzen und starten
+
+1. Gerät vom Strom trennen.
+2. Neue Karte in den Kartenschlitz unten am Raspberry Pi schieben (Kontakte zeigen zur Platine).
+3. Fernseher anschließen und einschalten, dann das Netzteil einstecken (wie in Kapitel 2).
+
+Beim **ersten Start** vergrößert sich das System auf die ganze Karte und startet dabei
+eventuell einmal von selbst neu. Rechnen Sie mit **2 bis 3 Minuten**, in denen der Bildschirm
+auch kurz schwarz sein kann. Danach erscheint der Einrichtungsbildschirm:
+
+![So sieht der Fernseher aus, wenn alles geklappt hat](doku/bilder/einrichtung-tv.png)
+
+Weiter geht es mit **Kapitel 3, Ersteinrichtung mit dem Smartphone**.
+
+<sub>Bildschirmfotos des Raspberry Pi Imager: © Raspberry Pi Ltd, aus der
+[offiziellen Dokumentation](https://github.com/raspberrypi/documentation), Lizenz
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), mit Markierungen ergänzt
+(siehe [doku/bilder/imager/LIZENZ.md](doku/bilder/imager/LIZENZ.md)).</sub>
