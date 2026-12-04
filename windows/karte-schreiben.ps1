@@ -214,6 +214,7 @@ function Leeren($titel, $schritt) {
     $inhalt.Controls.Clear()
     $inhalt.AutoScrollPosition = New-Object Drawing.Point(0, 0)
     $kopfTitel.Text = $titel; $kopfSchritt.Text = $schritt
+    $script:letzte = $null
     $script:y = 22
     $knopfZurueck.Visible = $true; $knopfZurueck.Enabled = $true
     $knopfWeiter.Visible = $true; $knopfWeiter.Enabled = $true; $knopfWeiter.Text = "Weiter >"
@@ -483,9 +484,31 @@ $seiteFertig = {
     $oeffnen.Text = "Anleitung oeffnen"; $oeffnen.Size = New-Object Drawing.Size(200, 40); $oeffnen.Location = New-Object Drawing.Point(30, $script:y)
     $oeffnen.Add_Click({ Start-Process $Anleitung })
     $inhalt.Controls.Add($oeffnen)
+    $script:y += 58
+    # Das geladene Image (ca. 1,2 GB) bleibt sonst fuer weitere Karten liegen.
+    $mb = 0; Get-ChildItem $Ablage -File -ErrorAction SilentlyContinue | ForEach-Object { $mb += $_.Length }
+    $script:letzte = New-Object Windows.Forms.CheckBox
+    $script:letzte.Text = "Das war der letzte Pi zum Einrichten - Speicherplatz freigeben (" + (GB $mb) + " auf diesem PC)"
+    $script:letzte.AutoSize = $true; $script:letzte.Font = $schriftFett
+    $script:letzte.Location = New-Object Drawing.Point(30, $script:y)
+    $script:letzte.Add_CheckedChanged({
+        $knopfWeiter.Enabled = -not $script:letzte.Checked
+        $knopfAbbruch.Text = if ($script:letzte.Checked) { "Freigeben und beenden" } else { "Fertig" }
+        $knopfAbbruch.Width = if ($script:letzte.Checked) { 230 } else { 140 }
+    })
+    $inhalt.Controls.Add($script:letzte); $script:y += 30
+    Text "Keine Sorge: Fuer weitere Karten laedt das Programm das Image spaeter einfach neu herunter." -farbe ([Drawing.Color]::DimGray) -x 50 | Out-Null
 }
 
 # ---------------------------------------------------------------- los
 $form.Add_Shown({ $form.Activate(); Zeige $seiteStart })
 [void]$form.ShowDialog()
 $uhr.Stop()
+if ($script:letzte -and $script:letzte.Checked) {
+    # nur die eigenen Dateien dieses Programms (Image + Pruefsumme), nichts anderes
+    Remove-Item (Join-Path $Ablage "notdienst-navigator.img.zip"), (Join-Path $Ablage "geprueft.sha256") -Force -ErrorAction SilentlyContinue
+    foreach ($o in @($Ablage, (Split-Path $Ablage))) {   # Ordner nur, wenn leer
+        if ((Test-Path $o) -and -not (Get-ChildItem $o -Force -ErrorAction SilentlyContinue)) { Remove-Item $o -Force -ErrorAction SilentlyContinue }
+    }
+    Remove-Item (Join-Path $env:TEMP "notdienst-karte-schreiben.ps1") -Force -ErrorAction SilentlyContinue
+}
