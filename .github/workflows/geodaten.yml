@@ -14,14 +14,17 @@ jobs:
   bauen:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: pyosmium installieren
         run: pip install osmium
       - name: Saarland-Auszug laden
-        run: curl -fsSL -o saarland.osm.pbf https://download.geofabrik.de/europe/germany/saarland-latest.osm.pbf
+        # Geofabrik ist manchmal kurz nicht erreichbar: bis zu 6 Versuche über etwa 30 Minuten
+        run: |
+          curl -fsSL --retry 6 --retry-delay 300 --retry-all-errors --connect-timeout 30 \
+            -o saarland.osm.pbf https://download.geofabrik.de/europe/germany/saarland-latest.osm.pbf
       - name: Datenbank bauen
         run: |
           python3 tools/build_geodata.py saarland.osm.pbf geo.sqlite
