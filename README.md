@@ -42,7 +42,10 @@ Windows-PC (Windows 10 oder 11) mit Kartenleser und eine **microSD-Karte ab 8 GB
 4. **Fertig.** Karte in den Pi, HDMI zum Fernseher, Strom einstecken. Der Fernseher zeigt nach
    2 bis 3 Minuten einen QR-Code; damit richten Sie am Handy Apotheke und WLAN ein
    ([Anleitung, Kapitel 3](ANLEITUNG.md#3-ersteinrichtung-mit-dem-smartphone)).
-   Für die nächste Karte einfach auf **„Weitere Karte“** klicken.
+   Für die nächste Karte einfach auf **„Weitere Karte“** klicken. War es der letzte Pi, den Haken
+   **„Das war der letzte Pi zum Einrichten – Speicherplatz freigeben“** setzen und
+   **„Freigeben und beenden“** klicken. Dann löscht das Programm das zwischengespeicherte Image
+   (etwa 1,2 GB) wieder vom PC.
 
 **Immer aktuell:** Das Image auf GitHub wird nur ab und zu neu gebaut. Das macht nichts: Etwa
 15 Minuten, nachdem der Pi zum ersten Mal im Internet ist, holt er sich **von selbst die neueste
