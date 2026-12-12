@@ -79,7 +79,8 @@
     danach wieder das WLAN
   - solange ein Handy verbunden ist, wird nicht umgeschaltet
 - Das Passwort des Einrichtungs-WLANs ist bei jedem Gerät anders und wird bei der
-  Einrichtung durch ein eigenes ersetzt
+  Einrichtung durch ein eigenes ersetzt. Gewechselt wird erst, wenn das Gerät am Netz der
+  Apotheke hängt und kein Handy mehr verbunden ist; bis dahin steht das bisherige auf dem Fernseher
 - Ein zuvor im Raspberry Pi Imager eingetragenes WLAN wird übernommen
 
 ## Betriebssicherheit

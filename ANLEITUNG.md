@@ -118,18 +118,21 @@ ansehen“ können Sie kontrollieren, ob der Punkt auf Ihrer Apotheke liegt.
 
 ### Schritt 6: Eigenes Passwort festlegen (Abschnitt 4)
 Wählen Sie ein Passwort mit **mindestens 8 Zeichen** und geben Sie es zweimal ein.
-Dann auf **„Speichern“** tippen.
+Dann auf **„Speichern“** tippen. Es erscheint ein Hinweis, wofür das Passwort gilt: Mit
+**„Verstanden“** wird gespeichert, **„Erkläre mir das näher“** zeigt eine ausführliche Erklärung.
 
 Dieses Passwort brauchen Sie künftig für:
 - die Einrichtungsseite
-- das Einrichtungs-WLAN `Notdienst-…`
+- das Einrichtungs-WLAN `Notdienst-…` (erst **nach** der Einrichtung; solange Ihr Handy jetzt
+  verbunden ist, gilt dort weiter das Passwort vom Fernseher)
 
 > **Bitte gut aufbewahren**, z. B. auf einem Zettel in der Kassenschublade … oder in einer
 > Passwortdatenbank wie z. B. [KeePass](https://www.keepass.info), wie es jede Apotheke
 > vorbildlich tun sollte.
 > Vergessen? Siehe Kapitel 7, „Zurücksetzen“.
 
-Nach dem Speichern zeigt der Fernseher schon die Notdienste an.
+Nach dem Speichern bleiben Sie verbunden und angemeldet. Der Fernseher zeigt **„Fast fertig“**,
+bis das Gerät im Internet ist (nächster Schritt). Mit Netzwerkkabel erscheinen gleich die Notdienste.
 
 ### Schritt 7: Internet verbinden (Abschnitt 5)
 - **Mit Netzwerkkabel:** Dort steht „per Netzwerkkabel verbunden“. **Fertig!**
@@ -137,14 +140,16 @@ Nach dem Speichern zeigt der Fernseher schon die Notdienste an.
   1. Ihr WLAN in der Liste auswählen (steht es nicht dabei: „Neu suchen“, oder „Anderes WLAN“
      wählen und den Namen eintippen)
   2. WLAN-Passwort eingeben
-  3. **„Verbinden“** tippen
+  3. **„Verbinden“** tippen und den Hinweis mit **„Verstanden“** bestätigen. Erst dann
+     verbindet sich das Gerät.
 
 Jetzt verliert Ihr Handy die Verbindung zum Gerät, das ist normal. **Schauen Sie auf den
 Fernseher:**
 - ✔ **„Verbunden mit …“**: Fertig! Die Anzeige läuft.
 - ✘ **„Verbindung fehlgeschlagen“**: meistens ein falsches WLAN-Passwort. Nach etwa einer
-  Minute ist das Einrichtungs-WLAN wieder da. Verbinden Sie das Handy erneut (jetzt mit **Ihrem
-  neuen Passwort** aus Schritt 6) und wiederholen Sie Schritt 7.
+  Minute ist das Einrichtungs-WLAN wieder da. Verbinden Sie das Handy erneut (mit dem
+  **Passwort oder QR-Code vom Fernseher**), melden Sie sich mit Ihrem Passwort aus Schritt 6 an
+  und wiederholen Sie Schritt 7.
 
 ### Schritt 8 (freiwillig): E-Mail bei Problemen (Abschnitt 6)
 Das Gerät kann Ihnen eine E-Mail schreiben, wenn es die Notdienste nicht aktualisieren
@@ -343,12 +348,26 @@ Euro) für **microSD-Karten**.
    Seite gegenüber den USB-Buchsen.
 3. Karte in den PC stecken. Es erscheint ein Laufwerk namens **„bootfs“**.
    *(Fragt Windows, ob es ein anderes Laufwerk „formatieren“ soll: **Nein / Abbrechen!**)*
+   **Kein „bootfs“ zu sehen?** Siehe unten.
 4. Im Laufwerk „bootfs“: Rechtsklick → **Neu → Textdokument**, Name:
    **`notdienst-reset.txt`**
 5. Karte am PC **auswerfen** (Rechtsklick auf das Laufwerk → „Auswerfen“) und herausnehmen.
 6. Karte wieder ins Gerät stecken, Gerät einstecken.
 7. Nach etwa 1 Minute zeigt der Fernseher wieder den **Einrichtungsbildschirm** mit einem neuen
    Passwort. Weiter wie in Kapitel 3. Die Apothekendaten sind schon ausgefüllt.
+
+### „bootfs“ erscheint nicht unter „Dieser PC“
+Dann hat Windows dem Laufwerk keinen Buchstaben gegeben. Die Karte ist in Ordnung.
+
+1. Rechtsklick auf das **Startmenü** → **Datenträgerverwaltung**.
+2. Rechtsklick auf **bootfs** → **„Laufwerkbuchstaben und -pfade ändern …“**.
+3. **„Hinzufügen …“** → einen freien Buchstaben weit hinten wählen, z. B. **R:** → **OK**.
+   *(Steht dort schon ein Buchstabe, benutzt ihn vermutlich auch ein Netzlaufwerk: dann
+   **„Ändern …“** und einen anderen nehmen.)*
+4. „bootfs“ erscheint jetzt im Explorer. Weiter mit Punkt 4 oben.
+
+> **Bitte nichts formatieren und kein Volume löschen.** Die zweite, große Partition der Karte
+> kann Windows nicht lesen. Das ist normal.
 
 ---
 

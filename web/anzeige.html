@@ -279,7 +279,8 @@ function zeigeDienst(d) {
 }
 
 function zeigeSetup(d) {
-  $("#zeitraum").textContent = "Dieses Gerät ist noch nicht eingerichtet";
+  $("#zeitraum").textContent = d.setup.netz_fehlt ? "Fast fertig – bitte am Handy noch das WLAN eintragen (Abschnitt 5)"
+    : "Dieses Gerät ist noch nicht eingerichtet";
   $("#fuss").innerHTML = "";
   document.querySelector("main").outerHTML = `<main id="inhalt" class="setup">
     <div class="schritt breit"><h2><span class="nr">1</span> Bitte bereitlegen <small>– die Einrichtung dauert etwa 10 Minuten</small></h2>

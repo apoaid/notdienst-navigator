@@ -4,6 +4,7 @@ import functools
 import json
 import math
 import sqlite3
+import threading
 from xml.sax.saxutils import escape
 
 KY = 110574.0
@@ -32,12 +33,14 @@ ROAD = {
 class MapRenderer:
     def __init__(self, path):
         self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+        self.lock = threading.Lock()   # Verbindung wird von mehreren Anfragen geteilt
 
     def _query(self, minx, maxx, miny, maxy):
-        return self.db.execute(
-            "SELECT f.kind, f.rank, f.name, f.geom FROM features f JOIN features_idx i ON f.id=i.id "
-            "WHERE i.maxx>=? AND i.minx<=? AND i.maxy>=? AND i.miny<=?",
-            (minx, maxx, miny, maxy)).fetchall()
+        with self.lock:
+            return self.db.execute(
+                "SELECT f.kind, f.rank, f.name, f.geom FROM features f JOIN features_idx i ON f.id=i.id "
+                "WHERE i.maxx>=? AND i.minx<=? AND i.maxy>=? AND i.miny<=?",
+                (minx, maxx, miny, maxy)).fetchall()
 
     @functools.lru_cache(maxsize=8)
     def render(self, home, points, width=800, height=600):
