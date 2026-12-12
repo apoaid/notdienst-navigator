@@ -75,6 +75,18 @@
   .versionen label.defekt { color: var(--rot); background: #fde8eb; border-radius: 8px; cursor: not-allowed; }
   .versionen label.defekt .neu { color: var(--rot); }
   .versionen .marke-akt { font-size: 12px; background: #e6f4ea; color: var(--ok); border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
+  .sprechblase { position: relative; background: #1b1b1b; color: #fff; font-weight: 600; font-size: 16px;
+                 border-radius: 10px; padding: 12px 14px; margin: 12px 0 10px; animation: blase .35s ease-out 2; }
+  .sprechblase::after { content: ""; position: absolute; left: 24px; bottom: -8px; border: 8px solid transparent;
+                        border-top-color: #1b1b1b; border-bottom: 0; }
+  @keyframes blase { 50% { transform: translateY(-6px); } }
+  .fenster { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.55); display: flex; padding: 14px; }
+  .fenster > div { background: #fff; border-radius: 14px; padding: 20px; margin: auto; width: 100%; max-width: 560px;
+                   max-height: 100%; overflow-y: auto; }
+  .fenster h2 { margin-bottom: 10px; outline: 0; }
+  .fenster h3 { font-size: 16px; margin: 16px 0 4px; }
+  .fenster p { margin: 0 0 8px; }
+  .fenster button { display: block; width: 100%; margin-top: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -149,10 +161,12 @@
 
   <section>
     <h2><span class="nr">4</span> Passwort für dieses Gerät</h2>
-    <p class="hinweis" style="margin-top:0">Gilt für diese Seite <b>und</b> als Passwort des Einrichtungs-WLANs.
+    <p class="hinweis" style="margin-top:0">Damit melden Sie sich künftig auf dieser Seite an.
       Bitte gut aufbewahren, z. B. auf einem Zettel in der Kassenschublade … oder in einer
       Passwortdatenbank wie z. B. <a href="https://www.keepass.info" target="_blank" rel="noopener">www.keepass.info</a>,
       wie es jede Apotheke vorbildlich tun sollte.</p>
+    <p class="tipp"><b>Wichtig:</b> Nach der Einrichtung ist das auch das Passwort für das
+      Einrichtungs-WLAN <b id="ap-name">„Notdienst-…“</b>. Solange Ihr Handy jetzt verbunden ist, ändert sich daran nichts.</p>
     <label for="pw1">Neues Passwort <span id="pw-opt">(leer lassen = unverändert)</span></label>
     <input id="pw1" type="password" autocomplete="new-password" minlength="8">
     <label for="pw2">Passwort wiederholen</label>
@@ -375,6 +389,7 @@ function status(d) {
     ${(d.data.imprecise || []).length ? `<dt>Nur ungefähr verortet</dt><dd>${d.data.imprecise.map(x =>
         esc(x.name) + " (" + esc(x.address) + ")").join("<br>")}<br><small style="font-weight:400">Entfernung wird mit „ca.“ angezeigt.</small></dd>` : ""}`;
   $("#lan-info").hidden = n.mode !== "ethernet";
+  if (n.ap_ssid) $("#ap-name").textContent = `„${n.ap_ssid}“`;
   const netze = (n.scan || []).filter(x => x.ssid);
   const aktuell = $("#ssid").value;
   $("#ssid").innerHTML = netze.map(x =>
@@ -418,6 +433,9 @@ $("#ort-btn").onclick = async () => {
 $("#speichern").onclick = async () => {
   const pw1 = $("#pw1").value, pw2 = $("#pw2").value;
   if (pw1 !== pw2) return meldung("#speichern-msg", "Die Passwörter stimmen nicht überein.", false);
+  if (pw1 && (pw1.length < 8 || pw1.length > 63))
+    return meldung("#speichern-msg", "Das Passwort muss 8 bis 63 Zeichen lang sein.", false);
+  if (pw1 && !await fensterPasswort()) return;
   const zeiten = zeitenLesen();
   const lat = parseFloat($("#lat").value.replace(",", ".")), lon = parseFloat($("#lon").value.replace(",", "."));
   const handOrt = $("details").open && !isNaN(lat) && !isNaN(lon);
@@ -431,7 +449,7 @@ $("#speichern").onclick = async () => {
   $("#speichern").disabled = false;
   if (r.ok) {
     meldung("#speichern-msg", "Gespeichert. Der Fernseher zeigt die Änderungen in wenigen Sekunden." +
-      (STAND && !STAND.configured ? "<br><b>Jetzt noch Schritt 5: das WLAN einrichten.</b>" : ""), true);
+      (STAND && !STAND.configured ? "<br><b>Jetzt noch Abschnitt 5: das WLAN der Apotheke eintragen.</b>" : ""), true);
     $("#pw1").value = $("#pw2").value = "";
     laden();
   } else meldung("#speichern-msg", (r.errors || ["Speichern fehlgeschlagen."]).map(esc).join("<br>"), false);
@@ -531,12 +549,114 @@ $("#suche-btn").onclick = async () => {
   setTimeout(async () => { await laden(); meldung("#wlan-msg", ""); }, 10000);
 };
 
+// Fenster, das man bestätigen muss. Liefert true bei „Verstanden“, false bei „Abbrechen“.
+function hinweisFenster({titel, kurz, lang}) {
+  return new Promise(fertig => {
+    const vorher = document.activeElement, f = document.createElement("div");
+    f.className = "fenster";
+    f.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="f-titel">
+      <h2 id="f-titel" tabindex="-1">${titel}</h2><div class="f-text">${kurz}</div>
+      <button type="button" class="f-ja">Verstanden</button>
+      <button type="button" class="f-mehr zweit">Erkläre mir das näher</button>
+      <button type="button" class="f-nein zweit" hidden>Abbrechen</button></div>`;
+    const q = s => f.querySelector(s);
+    const zu = wert => { f.remove(); document.body.style.overflow = ""; vorher?.focus?.({preventScroll: true}); fertig(wert); };
+    q(".f-ja").onclick = () => zu(true);
+    q(".f-nein").onclick = () => zu(false);
+    q(".f-mehr").onclick = () => {
+      q(".f-text").innerHTML = lang;
+      q(".f-mehr").hidden = true; q(".f-nein").hidden = false;
+      f.firstElementChild.scrollTop = 0; q("h2").focus({preventScroll: true});
+    };
+    f.addEventListener("keydown", e => {
+      if (e.key === "Escape") return zu(false);
+      if (e.key !== "Tab") return;   // Tastatur bleibt im Fenster
+      const k = [...f.querySelectorAll("button:not([hidden])")], i = k.indexOf(document.activeElement);
+      e.preventDefault();
+      k[(i + (e.shiftKey ? -1 : 1) + k.length) % k.length].focus();
+    });
+    document.body.style.overflow = "hidden";
+    document.body.append(f);
+    q("h2").focus({preventScroll: true});
+  });
+}
+const apName = () => esc(STAND?.net?.ap_ssid || "Notdienst-…");
+const fensterPasswort = () => hinweisFenster({
+  titel: "Wichtig: Dieses Passwort gilt doppelt",
+  kurz: `<p>Dieses Passwort ist nicht nur das Passwort für die Einrichtungsseite, sondern <b>künftig auch das
+    WLAN-Passwort des eigenen WLAN-Netzes des Notdienst-Navigators</b>, sollte dieser sich nicht mit dem
+    Apothekennetzwerk verbinden können!</p>`,
+  lang: `<p>Sie vergeben gerade <b>ein</b> Passwort. Sie brauchen es später an <b>zwei</b> Stellen:</p>
+    <h3>1. Für diese Einrichtungsseite</h3>
+    <p>Wenn Sie später etwas ändern möchten, zum Beispiel die Öffnungszeiten, fragt die Seite nach diesem
+      Passwort. So kann niemand Fremdes etwas verstellen.</p>
+    <h3>2. Für das eigene WLAN des Geräts</h3>
+    <p>Der Notdienst-Navigator kann ein eigenes kleines WLAN aufmachen. Es heißt <b>„${apName()}“</b>.
+      Ihr Handy ist wahrscheinlich gerade damit verbunden.</p>
+    <p>Normalerweise brauchen Sie es nach der Einrichtung nicht mehr. Kommt das Gerät aber einmal nicht ins WLAN
+      der Apotheke, zum Beispiel weil Sie einen neuen Router haben, macht es sein eigenes WLAN wieder auf. Dann
+      verbinden Sie Ihr Handy damit und tragen das neue Apotheken-WLAN ein. Das Handy fragt dabei nach einem
+      WLAN-Passwort: Das ist <b>genau dieses hier</b>.</p>
+    <h3>Ändert sich jetzt sofort etwas?</h3>
+    <p>Nein. Ihr Handy bleibt verbunden. Das neue Passwort gilt für das WLAN des Geräts erst, wenn die Einrichtung
+      fertig ist.</p>
+    <h3>Was soll ich tun?</h3>
+    <p>Schreiben Sie das Passwort <b>jetzt</b> auf und bewahren Sie es sicher auf. Vergessen? Dann müssen Sie das
+      Gerät zurücksetzen. Wie das geht, steht in der Anleitung in Kapitel 7.</p>
+    <p>„Verstanden“ speichert das Passwort. „Abbrechen“ speichert nichts, und Sie können ein anderes eingeben.</p>`,
+});
+const fensterWlan = ssid => hinweisFenster({
+  titel: "Gleich verbindet sich das Gerät",
+  kurz: `<p>Sollte das Passwort richtig sein, verbindet sich der Notdienst-Navigator sofort mit dem vorhandenen
+    Apothekennetz. Sie erkennen dies unter anderem daran, dass auf dem TV die aktuellen Notdienste zu sehen sind.</p>
+    <p>Die Einrichtungsseite ist dann innerhalb des Apothekennetzes in jedem beliebigen Browser unter
+    <b>notdienst.local</b> zu erreichen.</p>`,
+  lang: `<p>Wenn Sie auf „Verstanden“ tippen, passiert Folgendes:</p>
+    <h3>1. Das Gerät wechselt ins WLAN der Apotheke</h3>
+    <p>Es verlässt sein eigenes WLAN und verbindet sich mit <b>„${esc(ssid)}“</b>. Das dauert bis zu einer Minute.</p>
+    <h3>2. Ihr Handy verliert die Verbindung zum Gerät</h3>
+    <p>Das ist richtig so und kein Fehler. Diese Seite reagiert dann nicht mehr. Sie können sie schließen.</p>
+    <h3>3. Schauen Sie auf den Fernseher</h3>
+    <p><b>Es hat geklappt:</b> Dort steht „Verbunden mit …“, und danach erscheinen die aktuellen Notdienste.
+      Sie sind fertig!</p>
+    <p><b>Es hat nicht geklappt:</b> Dort steht „fehlgeschlagen“. Meistens war das WLAN-Passwort vertippt. Nach etwa
+      einer Minute ist das WLAN <b>„${apName()}“</b> wieder da. Verbinden Sie Ihr Handy wieder damit und versuchen Sie
+      es noch einmal. Bei der Ersteinrichtung steht das Passwort dafür auf dem Fernseher, später gilt Ihr
+      Gerätepasswort.</p>
+    <h3>Wie komme ich später wieder auf diese Seite?</h3>
+    <p>Verbinden Sie Handy oder PC mit dem WLAN der Apotheke. Öffnen Sie einen Browser, zum Beispiel Safari, Chrome,
+      Edge oder Firefox. Tippen Sie oben in die Adresszeile <b>http://notdienst.local</b> ein. Melden Sie sich mit
+      Ihrem Gerätepasswort an.</p>
+    <p>Haben Sie mehrere Notdienst-Navigatoren, heißt der zweite <b>notdienst-2.local</b>. Die richtige Adresse steht
+      nach dem Verbinden auch auf dem Fernseher.</p>
+    <p>„Verstanden“ verbindet das Gerät jetzt. „Abbrechen“ ändert nichts, und Sie können das Passwort noch einmal prüfen.</p>`,
+});
+
+// Sprechblase über einem Feld: hinscrollen, hinweisen, Feld anwählen. Verschwindet beim Tippen.
+function sprechblase(feld, text) {
+  document.querySelectorAll(".sprechblase").forEach(b => b.remove());
+  const el = $(feld), vor = document.querySelector(`label[for="${el.id}"]`) || el;
+  const b = document.createElement("div");
+  b.className = "sprechblase"; b.setAttribute("role", "alert"); b.textContent = text;
+  vor.before(b);
+  el.focus({preventScroll: true});
+  b.scrollIntoView({behavior: "smooth", block: "center"});
+  const weg = () => b.remove();
+  el.addEventListener(el.tagName === "BUTTON" ? "click" : "input", weg, {once: true});
+}
+
 $("#wlan-btn").onclick = async () => {
   const ssid = $("#ssid").value === "__hand" ? $("#ssid-hand").value.trim() : $("#ssid").value;
-  if (!ssid) return meldung("#wlan-msg", "Bitte ein WLAN auswählen.", false);
   if (STAND && !STAND.configured)
-    return meldung("#wlan-msg", "Bitte zuerst oben die Apotheke und das Passwort speichern.", false);
-  const r = await api("/api/wlan", {ssid, password: $("#wpw").value}).catch(() => ({}));
+    return $("#pw1").value && $("#pw1").value === $("#pw2").value
+      ? sprechblase("#speichern", "Bitte zuerst hier auf „Speichern“ tippen, danach das WLAN verbinden.")
+      : sprechblase("#pw1", "Bitte zuerst ein Passwort für das Gerät vergeben und speichern.");
+  if (!ssid) return meldung("#wlan-msg", "Bitte ein WLAN auswählen.", false);
+  const wpw = $("#wpw").value;
+  if (wpw && (wpw.length < 8 || wpw.length > 63))
+    return meldung("#wlan-msg", "WLAN-Passwörter haben 8 bis 63 Zeichen.", false);
+  if (!await fensterWlan(ssid)) return;
+  const r = await api("/api/wlan", {ssid, password: wpw}).catch(() => ({}));
   if (r.ok) meldung("#wlan-msg", `Verbinde mit „${esc(ssid)}“ … Bitte auf den Fernseher schauen.`, true);
   else meldung("#wlan-msg", (r.errors || ["Fehler"]).map(esc).join("<br>"), false);
 };

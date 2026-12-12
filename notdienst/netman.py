@@ -300,18 +300,37 @@ class NetMan:
         self.last_station = time.time()  # Handy soll sich wieder verbinden können
 
     # ---------- Hauptschleife ----------
+    def save_cfg(self, cfg):
+        config.save(cfg)
+        try:
+            u = pwd.getpwnam("notdienst")
+            os.chown(config.CONFIG, u.pw_uid, u.pw_gid)
+        except KeyError:
+            pass
+
     def ap_password(self):
         cfg = config.load()
         if not cfg.get("ap_password"):
             cfg["ap_password"] = config.initial_ap_password()
-            config.save(cfg)
-            try:
-                u = pwd.getpwnam("notdienst")
-                os.chown(config.CONFIG, u.pw_uid, u.pw_gid)
-            except KeyError:
-                pass
+            self.save_cfg(cfg)
             log.info("Werkspasswort für den Access Point erzeugt")
+        elif cfg.get("ap_password_neu") and self.ap_wechsel_moeglich():
+            cfg["ap_password"], cfg["ap_password_neu"] = cfg["ap_password_neu"], ""
+            self.save_cfg(cfg)
+            log.info("Eigenes Passwort gilt jetzt auch für den Access Point")
         return cfg["ap_password"]
+
+    def ap_wechsel_moeglich(self):
+        """Ein neues Passwort startet den Access Point neu und wirft verbundene Handys hinaus.
+        Deshalb erst, wenn das Gerät am Netz der Apotheke hängt (bis dahin steht das bisherige
+        Passwort auf dem Fernseher) und kein Handy mehr verbunden ist."""
+        if not (self.wifi_ssid_configured() or self.eth_connected()):
+            return False
+        if not self.active(CON_AP):
+            return True
+        if self.stations() > 0:
+            self.last_station = time.time()
+        return time.time() - max(self.last_station, self.started) >= STATION_IDLE
 
     def tick(self):
         self.ensure_ap_profile(self.ap_password())
@@ -385,13 +404,8 @@ class NetMan:
                 log.warning("Werksreset angefordert (%s)", path)
                 cfg = config.load()
                 cfg.update(configured=False, password_hash="", password_salt="",
-                           ap_password=config.initial_ap_password())
-                config.save(cfg)
-                try:
-                    u = pwd.getpwnam("notdienst")
-                    os.chown(config.CONFIG, u.pw_uid, u.pw_gid)
-                except KeyError:
-                    pass
+                           ap_password=config.initial_ap_password(), ap_password_neu="")
+                self.save_cfg(cfg)
                 nm("connection", "delete", CON_WIFI)
                 os.remove(path)
 

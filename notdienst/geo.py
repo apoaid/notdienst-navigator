@@ -1,6 +1,7 @@
 """Geokodierung ohne Internet (über geo.sqlite) und Luftlinien-Entfernung."""
 import math
 import sqlite3
+import threading
 
 from .textnorm import fold, main_city, norm_hn, norm_pharmacy, norm_street, split_street
 
@@ -31,6 +32,9 @@ def _mean(rows):
 class Geocoder:
     def __init__(self, path):
         self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+        # Fernseher und Handy fragen gleichzeitig; eine gemeinsame SQLite-Verbindung liefert dann
+        # ohne Sperre vermischte Ergebnisse oder Abstürze
+        self.lock = threading.Lock()
 
     def _named(self, name):
         """OSM-Apotheken mit gleichem oder ähnlichem Namen."""
@@ -66,6 +70,10 @@ class Geocoder:
 
     def geocode(self, street_full, plz="", city="", name=None):
         """Liefert (lat, lon, qualität) oder None."""
+        with self.lock:
+            return self._geocode(street_full, plz, city, name)
+
+    def _geocode(self, street_full, plz, city, name):
         street, hn = split_street(street_full)
         addr = self._address(norm_street(street), norm_hn(hn), plz, city)
         if not name:

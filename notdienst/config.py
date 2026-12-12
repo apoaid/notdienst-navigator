@@ -43,6 +43,7 @@ DEFAULT = {
     "password_hash": "",       # Einrichtungspasswort (zugleich WLAN-Passwort des Access Points)
     "password_salt": "",
     "ap_password": "",         # im Klartext nötig, um den Access Point zu starten
+    "ap_password_neu": "",     # gewünschtes AP-Passwort; netman übernimmt es, wenn kein Handy mehr dranhängt
     # E-Mail-Benachrichtigung (optional; leer = aus). Passwort muss im Klartext liegen,
     # damit das Gerät senden kann – Datei ist nur für root/notdienst lesbar.
     "email": {"host": "", "port": 587, "security": "starttls", "user": "", "password": "",
@@ -92,7 +93,12 @@ def hash_pw(pw, salt):
 def set_password(cfg, pw):
     cfg["password_salt"] = secrets.token_hex(16)
     cfg["password_hash"] = hash_pw(pw, cfg["password_salt"])
-    cfg["ap_password"] = pw
+    # Das WLAN-Passwort des Access Points NICHT sofort wechseln: Das würde das Handy mitten in der
+    # Einrichtung hinauswerfen. netman.ap_password() übernimmt es, sobald es niemanden mehr stört.
+    if cfg.get("ap_password"):
+        cfg["ap_password_neu"] = pw if pw != cfg["ap_password"] else ""
+    else:
+        cfg["ap_password"] = pw
 
 
 def check_password(cfg, pw):

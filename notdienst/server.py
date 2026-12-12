@@ -119,8 +119,13 @@ class App:
         ap_ip = net.get("ap_ip") or "10.42.0.1"
         out["setup"] = {"ssid": net.get("ap_ssid") or "Notdienst", "url": f"http://{ap_ip}",
                         "lan_url": "http://" + (net.get("lan_name") or "notdienst.local")}
-        if not cfg["configured"]:
+        # Gespeichert, aber noch ohne Netz: Einrichtungsbildschirm mit dem (noch gültigen) bisherigen
+        # WLAN-Passwort stehen lassen, sonst kommt nach einer Unterbrechung niemand mehr aufs Gerät.
+        netz_fehlt = bool(cfg["configured"] and cfg.get("ap_password_neu")
+                          and net.get("mode") == "ap" and not net.get("wifi_ssid"))
+        if not cfg["configured"] or netz_fehlt:
             # Ersteinrichtung: Passwort steht auf dem Bildschirm, damit man sich verbinden kann
+            out["setup"]["netz_fehlt"] = netz_fehlt
             pw = cfg.get("ap_password", "")
             out["setup"]["password"] = pw
             out["setup"]["wifi_qr"] = qr.svg(qr.wifi_text(out["setup"]["ssid"], pw), "l") if pw else ""
@@ -209,6 +214,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 SESSIONS[v] = time.time() + SESSION_TTL
                 return True
         return False
+
+    def neue_sitzung(self):
+        tok = secrets.token_urlsafe(24)
+        SESSIONS[tok] = time.time() + SESSION_TTL
+        return {"Set-Cookie": f"nd_session={tok}; HttpOnly; SameSite=Strict; Path=/"}
 
     def static(self, name, ctype):
         path = os.path.join(WEB, name)
@@ -326,10 +336,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if p == "/api/login":
             data = self.body_json()
             if config.check_password(APP.cfg, data.get("password", "")):
-                tok = secrets.token_urlsafe(24)
-                SESSIONS[tok] = time.time() + SESSION_TTL
-                return self.send(200, {"ok": True},
-                                 headers={"Set-Cookie": f"nd_session={tok}; HttpOnly; SameSite=Strict; Path=/"})
+                return self.send(200, {"ok": True}, headers=self.neue_sitzung())
             time.sleep(1.5)  # Raten bremsen
             return self.send(403, {"error": "Passwort falsch"})
 
@@ -379,7 +386,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             cfg["configured"] = True
             APP.save_cfg(cfg)
             log.info("Einrichtung gespeichert: %s", cfg["pharmacy"]["name"])
-            return self.send(200, {"ok": True, "pharmacy": cfg["pharmacy"]})
+            # Wer das Passwort gerade vergeben hat, bleibt angemeldet (sonst erscheint mitten in der
+            # Ersteinrichtung die Anmeldemaske)
+            return self.send(200, {"ok": True, "pharmacy": cfg["pharmacy"]},
+                             headers=self.neue_sitzung() if pw else None)
 
         if p == "/api/logo":
             n = int(self.headers.get("Content-Length") or 0)
