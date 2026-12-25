@@ -198,6 +198,11 @@ Der Notdienst-Navigator ist freie Software: Sie dürfen das Programm nach den Be
 Veränderte Fassungen müssen wieder unter der GPLv3 und mit Quelltext weitergegeben werden.
 Das Programm wird ohne jede Gewährleistung bereitgestellt.
 
+Das **Apotheken-A** ist eine geschützte Marke des Deutschen Apothekerverbands e.V. Es ist nicht Teil
+dieses Repositorys und nicht von der GPL erfasst. Nutzungsberechtigte Apotheken laden ihre eigene Datei am
+Gerät hoch, sobald und solange die Nutzung freigegeben ist (`system/apotheken-a.json`). Wer das Programm
+verändert oder weitergibt, erhält damit kein Recht an dieser Marke.
+
 Ausgenommen sind das ApoAid-Logo (© saarcastic, alle Rechte vorbehalten, siehe
 [doku/logo/RECHTE.md](doku/logo/RECHTE.md)), die Bilder in `doku/bilder/imager/` (CC BY-SA 4.0, siehe
 dort) sowie Karten- und Adressdaten (© OpenStreetMap-Mitwirkende, ODbL).
@@ -205,7 +210,7 @@ dort) sowie Karten- und Adressdaten (© OpenStreetMap-Mitwirkende, ODbL).
 ## Offen / noch zu tun
 
 * **Auf echter Hardware testen:** Access Point, Captive Portal, Kiosk-Browser, Leistung des Pi 3B+
-* `web/apotheken-a.svg` ist ein **Platzhalter**: durch das offizielle Apotheken-A der ABDA ersetzen
+* Apotheken-A: Nach Abschluss des Lizenzvertrags den Zeitraum in `system/apotheken-a.json` eintragen
 * Fertiges SD-Karten-Abbild (pi-gen), damit Apotheken nur noch die Karte einstecken
 
 Karten- und Adressdaten © OpenStreetMap-Mitwirkende, ODbL.

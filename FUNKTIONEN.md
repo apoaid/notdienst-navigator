@@ -18,6 +18,9 @@
   unmerklich um ein paar Bildpunkte auf einer kleinen Kreisbahn. So steht keine Kante
   monatelang auf denselben Bildpunkten und nichts brennt in den Fernseher ein (wichtig bei
   OLED- und Plasma-Geräten). Die Einrichtungsseite erklärt das.
+- **Apotheken-A** (geschützte Marke des Deutschen Apothekerverbands, nicht im Programm enthalten):
+  Vorbereitet ist, dass berechtigte Apotheken ihre eigene Datei hochladen. Das geht erst, wenn die Nutzung
+  vertraglich freigegeben ist, und endet am vereinbarten Tag von selbst. Bis dahin steht dort ein neutrales Zeichen.
 - **Startbild beim Einschalten** statt Textmeldungen, bis die Anzeige steht
 - Wechselt automatisch beim Dienstwechsel (08:00 Uhr), ohne Zutun
 - Passt sich an jede Fernsehergröße an (für Full HD 1920×1080 gestaltet)
@@ -27,6 +30,8 @@
 - Aufklappmenü ganz oben in den Einstellungen (`http://notdienst.local`): Foto, PDF (bis 10 Seiten),
   Video (MP4, auf Wunsch mit Ton) oder ein kurzer Text erscheint für 2 bis 60 Minuten auf dem
   Fernseher, von jedem Handy oder PC aus
+- **Texte bewegen sich** und fallen so im Schaufenster auf: Die Wörter springen ins Bild, danach läuft
+  alle paar Sekunden eine Welle durch den Satz
 - **Abwechseln mit dem Notdienst** (wählbar): alle 20 Sekunden im Wechsel
 - **AirPlay**: Bildschirm von iPhone, iPad oder Mac spiegeln, mit Ton (abschaltbar). Zwei Arten:
   - **auf Knopfdruck** für 10 bis 30 Minuten, die PIN steht nur auf dem Handy (Voreinstellung)

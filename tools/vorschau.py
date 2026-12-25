@@ -21,9 +21,9 @@ if data.get("map"):
 if data.get("logo"):   # eigenes Apothekenlogo einbetten
     r = urllib.request.urlopen(base + data["logo"])
     data["logo"] = f"data:{r.headers.get_content_type()};base64," + base64.b64encode(r.read()).decode()
-logo = open(os.path.join(web, "apotheken-a.svg"), "rb").read()
+logo = open(os.path.join(web, "zeichen.svg"), "rb").read()
 html = open(os.path.join(web, "anzeige.html"), encoding="utf-8").read()
-html = html.replace("/static/apotheken-a.svg", "data:image/svg+xml;base64," + base64.b64encode(logo).decode())
+html = html.replace("/static/zeichen.svg", "data:image/svg+xml;base64," + base64.b64encode(logo).decode())
 inject = ("<script>window.__VORSCHAU = " + json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
           + ";</script>\n<script>\n\"use strict\";")
 html = html.replace("<script>\n\"use strict\";", inject, 1)

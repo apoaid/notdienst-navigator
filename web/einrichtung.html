@@ -102,7 +102,7 @@
 </style>
 </head>
 <body>
-<header><img src="/static/apotheken-a.svg" alt=""><h1>Notdienst-Navigator – Einrichtung</h1></header>
+<header><img src="/static/zeichen.svg" alt=""><h1>Notdienst-Navigator – Einrichtung</h1></header>
 <main>
 
 <section id="login" hidden>
@@ -216,6 +216,17 @@
     <p class="hinweis">Erscheint oben auf dem Bildschirm neben der Uhr. Am schönsten: Logo mit
       durchsichtigem Hintergrund (PNG oder SVG), eher breit als hoch. Wird sofort übernommen.</p>
     <div id="logo-msg"></div>
+    <div id="a-teil" hidden>
+      <label>Apotheken-A <span class="hinweis">(optional)</span></label>
+      <div class="logo-vorschau" id="a-vorschau"></div>
+      <label class="haken"><input type="checkbox" id="a-ok"> Wir sind berechtigt, das Apotheken-A zu verwenden, und laden die unveränderte Originaldatei hoch.</label>
+      <input type="file" id="a-datei" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden>
+      <button class="zweit" id="a-btn" type="button">Apotheken-A auswählen …</button>
+      <button class="zweit" id="a-weg" type="button" hidden>Apotheken-A entfernen</button>
+      <p class="hinweis">Erscheint oben links auf dem Fernseher anstelle des neutralen Zeichens. Das Apotheken-A ist eine geschützte Marke
+        des Deutschen Apothekerverbands e.V. und nicht Teil der freien Software. <span id="a-bis"></span></p>
+      <div id="a-msg"></div>
+    </div>
     <label for="footer">Zusätzlicher Text auf dem Bildschirm</label>
     <input id="footer" maxlength="200" placeholder="z. B. Wir sind für Sie da!">
     <label class="haken" style="margin-top:16px"><input type="checkbox" id="burnin"> Einbrennschutz (empfohlen)</label>
@@ -484,7 +495,7 @@ async function laden() {
   zeitenAufbauen(d.weekdays, d.opening_times);
   $("#footer").value = d.footer || "";
   $("#burnin").checked = d.burnin !== false;
-  logoStand(d.logo);
+  logoStand(d.logo); aStand(d.apotheken_a);
   mailStand(d);
   $("#pw-opt").textContent = d.configured ? "(leer lassen = unverändert)" : "(Pflicht)";
   status(d);
@@ -613,6 +624,33 @@ $("#logo-datei").onchange = async () => {
 $("#logo-weg").onclick = async () => {
   const r = await api("/api/logo-entfernen", {}).catch(() => ({}));
   if (r.ok) { logoStand(""); meldung("#logo-msg", "Logo entfernt.", true); }
+};
+
+// ---------- Apotheken-A (nur im freigegebenen Zeitraum sichtbar) ----------
+function aStand(a) {
+  $("#a-teil").hidden = !(a && a.erlaubt);
+  if (!a) return;
+  $("#a-vorschau").innerHTML = a.url ? `<img src="${esc(a.url)}" alt="Apotheken-A">` : "Noch nicht hochgeladen";
+  $("#a-weg").hidden = !a.url;
+  $("#a-bis").textContent = a.bis ? `Freigegeben bis ${a.bis}, danach erscheint von selbst wieder das neutrale Zeichen.` : "";
+}
+$("#a-btn").onclick = () => $("#a-ok").checked ? $("#a-datei").click()
+  : meldung("#a-msg", "Bitte zuerst die Berechtigung bestätigen.", false);
+$("#a-datei").onchange = async () => {
+  const datei = $("#a-datei").files[0];
+  if (!datei) return;
+  meldung("#a-msg", "Wird hochgeladen …", true);
+  const r = await fetch("/api/apotheken-a", {method: "POST", body: datei, headers: {"Content-Type": "application/octet-stream"}});
+  const j = await r.json().catch(() => ({}));
+  $("#a-datei").value = "";
+  if (r.status === 401) return zeigeLogin();
+  if (j.ok) { $("#a-vorschau").innerHTML = `<img src="${esc(j.logo)}" alt="Apotheken-A">`; $("#a-weg").hidden = false;
+    meldung("#a-msg", "Übernommen, erscheint gleich auf dem Fernseher.", true); }
+  else meldung("#a-msg", (j.errors || ["Hochladen fehlgeschlagen."]).map(esc).join("<br>"), false);
+};
+$("#a-weg").onclick = async () => {
+  const r = await api("/api/apotheken-a-entfernen", {}).catch(() => ({}));
+  if (r.ok) { $("#a-vorschau").textContent = "Noch nicht hochgeladen"; $("#a-weg").hidden = true; meldung("#a-msg", "Entfernt.", true); }
 };
 
 $("#suche-btn").onclick = async () => {

@@ -1,0 +1,5 @@
+{
+  "_hinweis": "Zeitraum, in dem Geräte das Apotheken-A zeigen dürfen (JJJJ-MM-TT, beide Tage eingeschlossen). null = gesperrt. Nach dem Lizenzvertrag mit dem DAV eintragen und bei einer Verlängerung anpassen; die Geräte übernehmen es mit dem nächsten Update. Danach zeigt jedes Gerät von selbst wieder das neutrale Zeichen.",
+  "erlaubt_ab": null,
+  "erlaubt_bis": null
+}

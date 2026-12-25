@@ -1,6 +1,7 @@
 {
   "_hinweis": "Liste aller freigegebenen Versionen (neueste zuerst). Jede Version ist ein Git-Tag v<Nummer>. Ändert sich z. B. das Format der Notdienstdaten, bei den betroffenen alten Versionen \"funktioniert\": false und einen \"grund\" eintragen – sie erscheinen dann rot und sind nicht mehr wählbar. Geräte, die eine solche Version fest gewählt haben, kehren nachts von selbst zur neuesten zurück.",
   "versionen": [
+    {"version": "1.2", "tag": "v1.2", "datum": "2026-12-25", "neu": "Texte erscheinen mit Bewegung; neues neutrales Zeichen", "funktioniert": true, "grund": ""},
     {"version": "1.1", "tag": "v1.1", "datum": "2026-12-25", "neu": "Kurz etwas zeigen (Foto, PDF, Video, Text) und AirPlay; Ton über HDMI", "funktioniert": true, "grund": ""},
     {"version": "1.0", "tag": "v1.0", "datum": "2026-11-28", "neu": "Erste Fassung", "funktioniert": true, "grund": ""}
   ]

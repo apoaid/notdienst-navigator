@@ -5,7 +5,7 @@ REPO="${NOTDIENST_REPO:-apoaid/notdienst-navigator}"
 BRANCH="${NOTDIENST_BRANCH:-stabil}"
 apt-get install -y -q git curl ca-certificates
 rm -rf /opt/notdienst
-git clone -q -b "$BRANCH" "https://github.com/$REPO.git" /opt/notdienst
+git clone -q --depth 1 -b "$BRANCH" "https://github.com/$REPO.git" /opt/notdienst
 NOTDIENST_IMAGE=1 bash /opt/notdienst/install.sh
 
 # Wartungsbenutzer von pi-gen sperren: keine Anmeldung mit Passwort, kein SSH (ENABLE_SSH=0)

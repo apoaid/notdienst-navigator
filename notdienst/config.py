@@ -36,6 +36,8 @@ DEFAULT = {
     "burnin": True,            # Einbrennschutz: Bild jede Minute um wenige Bildpunkte verschieben
     "logo": "",                # Dateiname des hochgeladenen Apothekenlogos in STATE ("" = keins)
     "logo_ver": 0,
+    "apotheken_a": "",         # Dateiname des von der Apotheke hochgeladenen Apotheken-A in STATE
+    "apotheken_a_ver": 0,
     "spende_code": "",         # Freischaltcode der Kammer (Spenden-Dankeschön), "" = keiner
     "effekte": True,           # Jahreszeiten-Effekte zeigen, wenn der Code gilt
     "airplay": "knopf",        # "knopf": auf Knopfdruck mit PIN am Handy; "dauer": in den Öffnungszeiten immer an

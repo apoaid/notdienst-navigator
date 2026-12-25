@@ -29,6 +29,7 @@ from . import spende
 from .zeigen import Zeigen, Fehler, DAUERN, AIRPLAY_DAUERN
 from .version import version, brand
 from . import version as versionen
+from . import apotheken_a
 
 log = logging.getLogger("server")
 WEB = os.path.join(config.BASE, "web")
@@ -159,6 +160,7 @@ class App:
         out["footer"] = cfg.get("footer", "")
         out["burnin"] = bool(cfg.get("burnin", True))
         out["logo"] = logo_url(cfg)
+        out["apotheken_a"] = apotheken_a.url(cfg)
         sp = spende_stand(cfg)
         out["spende"] = {"org": sp["org"], "effekte": sp["effekte"], "jahreszeit": spende.jahreszeit(now.date())} \
             if sp["aktiv"] else None
@@ -348,6 +350,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "footer": cfg.get("footer", ""),
                 "burnin": bool(cfg.get("burnin", True)),
                 "logo": logo_url(cfg),
+                "apotheken_a": apotheken_a.stand(cfg),
                 "spende": spende_stand(cfg),
                 "email": {**{k: v for k, v in cfg["email"].items() if k != "password"},
                           "password_set": bool(cfg["email"].get("password")),
@@ -359,8 +362,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                          "covered_until": APP.dienste.covered_until(),
                          "imprecise": APP.dienste.imprecise()},
             })
-        if p == "/api/logo":
-            name = APP.cfg.get("logo")
+        if p in ("/api/logo", "/api/apotheken-a"):
+            name = APP.cfg.get("logo") if p == "/api/logo" else apotheken_a.url(APP.cfg) and APP.cfg["apotheken_a"]
             ext = (name or "").rsplit(".", 1)[-1]
             try:
                 with open(os.path.join(config.STATE, os.path.basename(name or "-")), "rb") as f:
@@ -476,7 +479,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "pharmacy": cfg["pharmacy"]},
                              headers=self.neue_sitzung() if pw else None)
 
-        if p == "/api/logo":
+        if p in ("/api/logo", "/api/apotheken-a"):
+            feld = "logo" if p == "/api/logo" else "apotheken_a"
+            if feld == "apotheken_a" and not apotheken_a.bis():
+                return self.send(403, {"errors": ["Das Apotheken-A ist zurzeit nicht freigegeben."]})
             n = int(self.headers.get("Content-Length") or 0)
             if n > config.LOGO_MAX:
                 return self.send(400, {"errors": ["Die Datei ist zu groß (höchstens 3 MB)."]})
@@ -485,25 +491,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not typ:
                 return self.send(400, {"errors": ["Bitte ein Bild als PNG, JPG, WebP oder SVG wählen."]})
             cfg = config.load()
-            for alt in LOGO_TYPEN:   # vorherige Logodatei ersetzen
+            for alt in LOGO_TYPEN:   # vorherige Datei ersetzen
                 try:
-                    os.remove(os.path.join(config.STATE, f"logo.{alt}"))
+                    os.remove(os.path.join(config.STATE, f"{feld}.{alt}"))
                 except OSError:
                     pass
-            with open(os.path.join(config.STATE, f"logo.{typ}"), "wb") as f:
+            with open(os.path.join(config.STATE, f"{feld}.{typ}"), "wb") as f:
                 f.write(daten)
-            cfg["logo"], cfg["logo_ver"] = f"logo.{typ}", int(time.time())
+            cfg[feld], cfg[feld + "_ver"] = f"{feld}.{typ}", int(time.time())
             APP.save_cfg(cfg)
-            return self.send(200, {"ok": True, "logo": logo_url(cfg)})
+            return self.send(200, {"ok": True, "logo": logo_url(cfg) if feld == "logo" else apotheken_a.url(cfg)})
 
-        if p == "/api/logo-entfernen":
+        if p in ("/api/logo-entfernen", "/api/apotheken-a-entfernen"):
+            feld = "logo" if p == "/api/logo-entfernen" else "apotheken_a"
             cfg = config.load()
-            if cfg.get("logo"):
+            if cfg.get(feld):
                 try:
-                    os.remove(os.path.join(config.STATE, os.path.basename(cfg["logo"])))
+                    os.remove(os.path.join(config.STATE, os.path.basename(cfg[feld])))
                 except OSError:
                     pass
-            cfg["logo"] = ""
+            cfg[feld] = ""
             APP.save_cfg(cfg)
             return self.send(200, {"ok": True})
 

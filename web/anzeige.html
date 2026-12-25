@@ -81,6 +81,7 @@
      verschiebt und dreht (CSS-Animation, transform). Es wird nichts neu gezeichnet, und die Bewegung
      läuft unabhängig vom übrigen Seitengeschehen (Uhr, Datenabruf) – darum ruckelt nichts. */
   #effekte { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; contain: strict; }
+  body.mit-a #effekte { top: 15vh; }
   #effekte .fall { position: absolute; top: 0; will-change: transform; animation: fx-fall linear infinite; }
   #effekte.sommer .fall { animation-name: fx-steig; }
   #effekte .wiegen { will-change: transform; animation: fx-w1 ease-in-out infinite alternate; }
@@ -143,7 +144,17 @@
   #zeigen .flaeche { display: grid; place-items: center; min-height: 0; overflow: hidden; }
   #zeigen img, #zeigen video { width: 100vw; height: 94vh; object-fit: contain; display: block; }
   #zeigen .text { background: #fff; color: var(--text); width: 100%; height: 100%; display: grid; place-items: center;
-                  padding: 5vh 6vw; text-align: center; font-weight: 700; line-height: 1.2; white-space: pre-line; overflow-wrap: anywhere; }
+                  padding: 5vh 6vw; text-align: center; font-weight: 700; line-height: 1.2; position: relative; overflow: hidden; }
+  #zeigen .satz { position: relative; max-width: 100%; white-space: pre-line; overflow-wrap: anywhere; }
+  /* Bewegung zieht Blicke an: Wörter springen herein, danach läuft alle 6 s eine Welle durch den Satz,
+     dahinter breiten sich Ringe aus. Nur transform und opacity, das schafft die Grafikeinheit des Pi 3. */
+  #zeigen .satz span { display: inline-block; max-width: 100%; }
+  #zeigen .satz.los span { will-change: transform; animation: z-rein .7s cubic-bezier(.2,1.5,.4,1) both, z-welle 6s ease-in-out 2s infinite; }
+  #zeigen .ring { position: absolute; left: 50%; top: 50%; width: 60vw; height: 60vw; margin: -30vw 0 0 -30vw; border-radius: 50%;
+                  border: 2.5vw solid var(--rot); opacity: 0; will-change: transform, opacity; animation: z-ring 6s linear infinite; }
+  @keyframes z-rein { from { transform: translate3d(0, 60vh, 0); } to { transform: none; } }
+  @keyframes z-welle { 0%, 14%, 100% { transform: none; } 7% { transform: translate3d(0, -3vh, 0) scale(1.05); } }
+  @keyframes z-ring { from { transform: scale(.1); opacity: .22; } to { transform: scale(2); opacity: 0; } }
   #zeigen .leiste { background: var(--rot); display: flex; align-items: center; justify-content: space-between; padding: 0 2.5vw; font-size: 2.8vh; }
   #airplay-code { position: fixed; right: 3vw; top: 5vh; z-index: 9; background: #fff; color: var(--text); font-size: 3.4vh; text-align: center;
                   border: .8vh solid var(--rot); border-radius: 2vh; padding: 2vh 4vh; box-shadow: 0 1vh 4vh rgba(0,0,0,.45); }
@@ -162,7 +173,7 @@
 <div id="airplay-code" hidden>Code für <b>AirPlay</b><strong></strong></div>
 <div id="buehne">
   <header>
-    <img src="/static/apotheken-a.svg" alt="">
+    <img id="zeichen" src="/static/zeichen.svg" alt="">
     <div class="titel">
       <h1>Notdienst-<span>Apotheken</span></h1>
       <div class="zeitraum" id="zeitraum">&nbsp;</div>
@@ -235,6 +246,15 @@ function karteApo(e) {
   </div>`;
 }
 
+// Apotheken-A: eigene Datei der Apotheke, nur hier und nur solange der Server sie freigibt.
+// Es muss allein stehen, darum fallen die Jahreszeiten-Effekte dann erst unterhalb der Kopfzeile.
+function zeigeZeichen(url) {
+  const img = $("#zeichen"), src = url || "/static/zeichen.svg";
+  document.body.classList.toggle("mit-a", !!url);
+  img.onerror = url ? () => zeigeZeichen("") : null;
+  if (img.getAttribute("src") !== src) img.src = src;
+}
+
 function zeigeLogo(url) {
   const img = $("#eigenlogo");
   document.querySelector("header").classList.toggle("mit-logo", !!url);
@@ -245,7 +265,7 @@ function zeigeLogo(url) {
 
 function zeigeDienst(d) {
   if (EINBRENNSCHUTZ !== (d.burnin !== false)) { EINBRENNSCHUTZ = d.burnin !== false; skalieren(); }
-  zeigeLogo(d.logo);
+  zeigeLogo(d.logo); zeigeZeichen(d.apotheken_a);
   const until = d.until ? fmtZeit(d.until) : null;
   const zr = $("#zeitraum");
   zr.textContent = until ? `Dienstbereit bis ${until}` : " ";
@@ -431,10 +451,20 @@ function zeigenAn(d) {
   const kaputt = () => { zeigenAus(); fetch("/api/zeigen-fehler", {method: "POST", body: JSON.stringify({id: d.id})}).catch(() => {}); };
   if (d.typ === "text") {
     const t = document.createElement("div");
-    t.className = "text"; t.textContent = d.text; f.append(t);
+    t.className = "text"; f.append(t);
+    const satz = document.createElement("div"); satz.className = "satz"; t.append(satz);
+    const woerter = d.text.split(/(\s+)/).map(w => {
+      if (!w.trim()) return w;
+      const s = document.createElement("span"); s.textContent = w; return s;
+    });
+    satz.append(...woerter);
     $("#zeigen").hidden = false;
     let g = 20;   // vh; größte Schrift, bei der alles hineinpasst
     do t.style.fontSize = g + "vh"; while ((t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth) && --g > 3);
+    // erst jetzt bewegen, sonst stört es das Ausmessen
+    woerter.filter(w => w.style).forEach((s, i) => { const v = Math.min(i * .12, 3); s.style.animationDelay = `${v}s, ${2 + v}s`; });
+    satz.classList.add("los");
+    for (let i = 0; i < 2; i++) { const r = document.createElement("div"); r.className = "ring"; r.style.animationDelay = `${i * 3}s`; t.prepend(r); }
   } else if (d.typ === "video") {
     const v = document.createElement("video");
     Object.assign(v, {muted: !d.ton, loop: true, autoplay: true, playsInline: true, onerror: kaputt, src: d.dateien[0]});
