@@ -137,6 +137,18 @@
   .setup .marke { grid-column: 1 / 3; text-align: center; font-size: 20px; color: #a8a299; }
   .setup .marke img { height: 60px; vertical-align: middle; margin-left: 6px; }
 
+  /* „Kurz etwas zeigen“: liegt über allem, unten immer der Hinweis auf den Notdienst */
+  #zeigen { position: fixed; inset: 0; z-index: 8; background: #111; color: #fff; display: grid; grid-template-rows: minmax(0, 1fr) 6vh; }
+  #zeigen[hidden] { display: none; }
+  #zeigen .flaeche { display: grid; place-items: center; min-height: 0; overflow: hidden; }
+  #zeigen img, #zeigen video { width: 100vw; height: 94vh; object-fit: contain; display: block; }
+  #zeigen .text { background: #fff; color: var(--text); width: 100%; height: 100%; display: grid; place-items: center;
+                  padding: 5vh 6vw; text-align: center; font-weight: 700; line-height: 1.2; white-space: pre-line; overflow-wrap: anywhere; }
+  #zeigen .leiste { background: var(--rot); display: flex; align-items: center; justify-content: space-between; padding: 0 2.5vw; font-size: 2.8vh; }
+  #airplay-code { position: fixed; right: 3vw; top: 5vh; z-index: 9; background: #fff; color: var(--text); font-size: 3.4vh; text-align: center;
+                  border: .8vh solid var(--rot); border-radius: 2vh; padding: 2vh 4vh; box-shadow: 0 1vh 4vh rgba(0,0,0,.45); }
+  #airplay-code[hidden] { display: none; }
+  #airplay-code strong { display: block; font-size: 17vh; line-height: 1.1; letter-spacing: 1.5vh; margin-right: -1.5vh; }
   /* Rückmeldung WLAN-Verbindung */
   .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; }
   .overlay div { background: #fff; border-radius: 24px; padding: 50px 70px; font-size: 44px; text-align: center;
@@ -146,6 +158,8 @@
 </head>
 <body>
 <div id="effekte" aria-hidden="true"></div>
+<div id="zeigen" hidden><div class="flaeche"></div><div class="leiste"><span id="z-hinweis"></span><b id="z-uhr"></b></div></div>
+<div id="airplay-code" hidden>Code für <b>AirPlay</b><strong></strong></div>
 <div id="buehne">
   <header>
     <img src="/static/apotheken-a.svg" alt="">
@@ -397,11 +411,81 @@ async function laden() {
 }
 laden();
 setInterval(laden, 20000);
+
+// ---------- „Kurz etwas zeigen“ ----------
+// Der Server nennt die Restzeit; das Ende zählt der Fernseher selbst herunter. Fällt der Server aus,
+// kommt der Notdienst trotzdem zurück.
+let Z_ID = null, Z_ENDE = 0, Z_TIMER = null, Z_START = 0, Z_WECHSEL = false, Z_BLAETTERN = null;
+const SEITE_MS = 12000;     // so lange steht jede PDF-Seite
+const WECHSEL_MS = 20000;   // „Abwechseln“: so lange die Einblendung, dann ebenso lange der Notdienst
+function zeigenAus() {
+  if (!Z_ID) return;
+  Z_ID = null; Z_BLAETTERN = null; clearInterval(Z_TIMER);
+  const v = $("#zeigen video"); if (v) { v.onerror = null; v.pause(); v.removeAttribute("src"); v.load(); }   // Speicher freigeben
+  $("#zeigen .flaeche").innerHTML = ""; $("#zeigen").hidden = true;
+}
+function zeigenAn(d) {
+  zeigenAus();
+  Z_ID = d.id; Z_START = performance.now(); Z_WECHSEL = !!d.wechsel;
+  const f = $("#zeigen .flaeche");
+  const kaputt = () => { zeigenAus(); fetch("/api/zeigen-fehler", {method: "POST", body: JSON.stringify({id: d.id})}).catch(() => {}); };
+  if (d.typ === "text") {
+    const t = document.createElement("div");
+    t.className = "text"; t.textContent = d.text; f.append(t);
+    $("#zeigen").hidden = false;
+    let g = 20;   // vh; größte Schrift, bei der alles hineinpasst
+    do t.style.fontSize = g + "vh"; while ((t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth) && --g > 3);
+  } else if (d.typ === "video") {
+    const v = document.createElement("video");
+    Object.assign(v, {muted: !d.ton, loop: true, autoplay: true, playsInline: true, onerror: kaputt, src: d.dateien[0]});
+    // iPhone-Videos (HEVC) laufen manchmal ohne Fehlermeldung, aber auch ohne Bild
+    v.onloadeddata = () => { if (!v.videoWidth) kaputt(); };
+    f.append(v); $("#zeigen").hidden = false;
+    v.play().catch(e => { if (e.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });   // lieber stumm als gar nicht
+  } else {
+    const b = document.createElement("img");
+    let i = 0;
+    b.onerror = kaputt; b.src = d.dateien[0]; f.append(b); $("#zeigen").hidden = false;
+    if (d.dateien.length > 1) {
+      Z_BLAETTERN = () => { i = (i + 1) % d.dateien.length; b.src = d.dateien[i]; };
+      if (!Z_WECHSEL) Z_TIMER = setInterval(Z_BLAETTERN, SEITE_MS);   // sonst je Durchgang eine Seite
+    }
+  }
+}
+function zeigenWechsel() {   // im Takt zwischen Einblendung und Notdienst umschalten
+  const aus = Math.floor((performance.now() - Z_START) / WECHSEL_MS) % 2 === 1;
+  if ($("#zeigen").hidden === aus) return;
+  $("#zeigen").hidden = aus;
+  const v = $("#zeigen video");
+  if (v) { if (aus) v.pause(); else v.play().catch(() => {}); }
+  if (aus && Z_BLAETTERN) Z_BLAETTERN();   // nächste Seite lädt unbemerkt im Hintergrund
+}
+async function zeigenLaden() {
+  try {
+    const d = await (await fetch("/api/zeigen-stand", {cache: "no-store"})).json();
+    const code = letzterModus === "dienst" && d.code;
+    $("#airplay-code").hidden = !code;
+    $("#airplay-code strong").textContent = code || "";
+    if (!d.id || letzterModus !== "dienst") zeigenAus();
+    else { Z_ENDE = performance.now() + d.rest * 1000; if (d.id !== Z_ID) zeigenAn(d); }
+  } catch (e) { /* Server kurz weg: Restzeit läuft weiter */ }
+}
+setInterval(zeigenLaden, 2000); zeigenLaden();
+setInterval(() => {
+  if (!Z_ID) return;
+  const rest = Z_ENDE - performance.now();
+  if (rest <= 0) return zeigenAus();
+  if (Z_WECHSEL) zeigenWechsel();
+  $("#z-hinweis").textContent = Z_WECHSEL ? "Notdienst-Apotheken: gleich wieder hier" : `Notdienst-Apotheken: gleich wieder hier, in ${Math.ceil(rest / 60000)} Min.`;
+  $("#z-uhr").textContent = $("#zeit").textContent;
+}, 1000);
+// Lag AirPlay darüber, kann der Browser geschlafen haben: sofort auffrischen
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { uhr(); laden(); zeigenLaden(); } });
 // Lebenszeichen für den Wachhund
 setInterval(() => fetch("/api/heartbeat", {method: "POST"}).catch(() => {}), 30000);
 fetch("/api/heartbeat", {method: "POST"}).catch(() => {});
 // Vorsorglich alle 6 Stunden komplett neu laden
-setTimeout(() => location.reload(), 6 * 3600e3);
+setTimeout(function neu() { if (Z_ID) return setTimeout(neu, 60000); location.reload(); }, 6 * 3600e3);
 </script>
 </body>
 </html>

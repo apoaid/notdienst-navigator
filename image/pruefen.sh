@@ -25,6 +25,7 @@ pruef "Wartungsbenutzer gesperrt"                   "grep -q '^wartung:!' $M/etc
 pruef "Kein NOPASSWD-sudo"                          "! grep -rqs NOPASSWD $M/etc/sudoers.d/"
 pruef "machine-id leer (pro Gerät neu)"             "[ ! -s $M/etc/machine-id ] || grep -qx uninitialized $M/etc/machine-id"
 pruef "Startbild (Plymouth-Theme)"                  "[ -f $M/usr/share/plymouth/themes/notdienst/startbild.png ]"
+pruef "AirPlay und PDF (uxplay, pdftoppm)"         "[ -x $M/usr/bin/uxplay ] && [ -x $M/usr/bin/pdftoppm ]"
 pruef "cmdline: HDMI erzwungen, quiet splash"       "grep -q 'video=HDMI-A-1' $M/boot/firmware/cmdline.txt && grep -q 'splash' $M/boot/firmware/cmdline.txt"
 pruef "config.txt: Watchdog"                        "grep -q 'dtparam=watchdog=on' $M/boot/firmware/config.txt"
 pruef "Hostname notdienst"                          "grep -qx notdienst $M/etc/hostname"

@@ -265,6 +265,37 @@ weiter und ist sofort wieder da.
 | unten rechts | Ihre Öffnungszeiten, der heutige Tag ist rot |
 | Fußzeile | Datenquelle, Zeitpunkt der letzten Aktualisierung, ganz rechts klein: bereitgestellt von ApoAid und die **Versionsnummer** |
 
+### Kurz etwas zeigen (Bild, Text, Video oder iPhone)
+Sie möchten zwischendurch etwas anderes auf den Fernseher bringen, zum Beispiel „Bin in 10 Minuten
+zurück“ oder ein Plakat zur Grippeimpfung?
+
+1. Handy oder PC ins **WLAN der Apotheke** bringen und die Einstellungen öffnen: **`http://notdienst.local`**
+2. mit dem **Gerätepasswort** anmelden und ganz oben **„Kurz etwas zeigen“** aufklappen
+3. Dauer wählen, dann Foto, PDF oder Video auswählen oder einen Text eintippen
+
+Mit **„Mit dem Notdienst abwechseln“** zeigt der Fernseher alle 20 Sekunden abwechselnd Ihren Inhalt und
+die Notdienst-Apotheken. Nach Ablauf der Zeit erscheint der Notdienst **von selbst** wieder. Mit „Jetzt
+beenden“ geht es sofort.
+
+**iPhone, iPad oder Mac spiegeln (AirPlay):** Im selben Menü wählen Sie eine von zwei Arten.
+
+| Art | So geht es | Passt, wenn … |
+|---|---|---|
+| **Nur auf Knopfdruck** | „AirPlay einschalten“ antippen, die PIN steht auf Ihrem Handy | auch Kunden Ihr WLAN benutzen, oder Sie sichergehen möchten |
+| **Während der Öffnungszeiten immer bereit** | nichts einschalten; der Fernseher zeigt einen Code, sobald sich ein iPhone verbinden will | es schnell gehen soll und nur das Team im WLAN ist |
+
+Am iPhone das Kontrollzentrum öffnen, „Bildschirmsynchronisierung“ antippen, „Notdienst-Fernseher“
+wählen und PIN oder Code eingeben. Sehen Sie den Fernseher von drinnen nicht, steht der Code auch im Menü.
+Eine Spiegelung endet spätestens nach 60 Minuten.
+
+> **Achtung:** Beim Spiegeln sieht man im Schaufenster alles, was auf dem iPhone erscheint, auch
+> eingehende Nachrichten. Schalten Sie vorher „Nicht stören“ ein. Kopiergeschützte Filme
+> (z. B. Netflix) lassen sich nicht zeigen.
+
+Das geht nur **während Ihrer Öffnungszeiten**, denn danach brauchen die Menschen vor dem Schaufenster
+den Notdienst. Android-Handys können ihren Bildschirm nicht spiegeln, aber Fotos, PDF, Videos und Text
+zeigen.
+
 ### Versionsnummer: bitte notieren
 Ganz unten rechts auf dem Bildschirm steht klein **„Version …“**, z. B. `Version 1.0 (a1b2c3d)`.
 Dieselbe Nummer steht auf der Einrichtungsseite unter „Zustand“ und ganz unten.

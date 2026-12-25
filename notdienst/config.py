@@ -16,6 +16,7 @@ CACHE_DIR = os.path.join(STATE, "cache")
 NET_STATUS = os.path.join(RUN, "net.json")          # schreibt netman
 NET_REQUEST = os.path.join(RUN, "wifi_request.json")  # schreibt Webserver, liest netman
 HEARTBEAT = os.path.join(RUN, "heartbeat")           # Anzeige im Browser lebt
+AIRPLAY = os.path.join(RUN, "airplay.json")         # Auftrag vom Webserver, liest airplay.py
 LOGO_MAX = 3 * 1024 * 1024                           # größte erlaubte Logodatei
 VERSIONEN = os.path.join(STATE, "versionen.json")     # Liste von GitHub (legt update.sh nachts ab)
 VERSION_WAHL = os.path.join(STATE, "version_wahl.json")  # {"tag": "v1.0"} oder {"tag": null}; liest update.sh
@@ -37,6 +38,8 @@ DEFAULT = {
     "logo_ver": 0,
     "spende_code": "",         # Freischaltcode der Kammer (Spenden-Dankeschön), "" = keiner
     "effekte": True,           # Jahreszeiten-Effekte zeigen, wenn der Code gilt
+    "airplay": "knopf",        # "knopf": auf Knopfdruck mit PIN am Handy; "dauer": in den Öffnungszeiten immer an
+    "airplay_ton": True,       # Ton beim Spiegeln über den Fernseher ausgeben
     "show_count": 4,
     "data_plz": "66",          # 66 = ganzes Saarland
     "fetch_minute": None,      # tägliche Abrufzeit (Minuten nach Mitternacht), je Gerät zufällig

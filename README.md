@@ -64,6 +64,8 @@ Programmversion**, danach jede Nacht. Systemupdates und neue Kartendaten kommen 
 | Karte | [notdienst/mapsvg.py](notdienst/mapsvg.py) | zeichnet die Karte als SVG aus OSM-Daten, ohne Kachelserver |
 | QR-Codes | [notdienst/qr.py](notdienst/qr.py) | vCard (UTF-8, Umlaute) und WLAN-QR |
 | Netzwerk | [notdienst/netman.py](notdienst/netman.py) | WLAN-Client ↔ Access Point (NetworkManager), Werksreset |
+| Kurz etwas zeigen | [notdienst/zeigen.py](notdienst/zeigen.py) | Bild, PDF, Video, Text befristet am Fernseher (Aufklappmenü der Einrichtungsseite), nur in den Öffnungszeiten |
+| AirPlay | [notdienst/airplay.py](notdienst/airplay.py) | startet UxPlay auf Knopfdruck oder dauerhaft in den Öffnungszeiten, reicht Codes an den Fernseher weiter; läuft in cage neben Chromium ([system/kiosk-start.sh](system/kiosk-start.sh)) |
 | E-Mail-Melder | [notdienst/melder.py](notdienst/melder.py) | optionale Mail bei Datenproblem, Erinnerung, Entwarnung |
 | Wachhund | [notdienst/wachhund.py](notdienst/wachhund.py) | prüft jede Minute Server, Anzeige, Netzwerk; startet neu |
 | Oberflächen | [web/anzeige.html](web/anzeige.html), [web/einrichtung.html](web/einrichtung.html) | Fernseher (1920×1080) und Handy |

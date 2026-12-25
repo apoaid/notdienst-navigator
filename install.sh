@@ -22,13 +22,16 @@ CHROMIUM=chromium
 apt-cache show chromium >/dev/null 2>&1 || CHROMIUM=chromium-browser
 apt-get install -y --no-install-recommends \
   python3 python3-segno network-manager iw rfkill avahi-daemon curl git \
-  cage "$CHROMIUM" fonts-liberation2 fonts-dejavu-core plymouth python3-cryptography wlr-randr
+  cage "$CHROMIUM" fonts-liberation2 fonts-dejavu-core plymouth python3-cryptography wlr-randr poppler-utils
+# AirPlay-Empfang („Kurz etwas zeigen“). Gibt es das Paket nicht, fehlt nur diese Funktion.
+apt-get install -y --no-install-recommends uxplay gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-alsa \
+  || echo "   (UxPlay nicht verfügbar – AirPlay bleibt aus)"
 [ -x /usr/bin/chromium ] || ln -sf "$(command -v chromium-browser)" /usr/bin/chromium
 
 echo "== Benutzer"
 id notdienst >/dev/null 2>&1 || useradd --system --home-dir /var/lib/notdienst --shell /usr/sbin/nologin notdienst
 id kiosk >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/kiosk --shell /usr/sbin/nologin kiosk
-usermod -aG video,render,input,tty kiosk
+usermod -aG video,render,input,tty,audio kiosk
 
 echo "== Programm nach $DEST"
 if [ "$SRC" != "$DEST" ]; then   # Installation aus einer Ordnerkopie

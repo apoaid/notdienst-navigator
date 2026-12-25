@@ -9,6 +9,8 @@ OnFailure=plymouth-quit.service
 [Service]
 User=kiosk
 PAMName=login
+# Ton über HDMI (AirPlay, Videos)
+SupplementaryGroups=audio
 TTYPath=/dev/tty1
 StandardInput=tty
 StandardOutput=journal
@@ -19,6 +21,8 @@ Environment=XDG_SESSION_TYPE=wayland
 # unsichtbarer Mauszeiger (es gibt keine Maus; cage würde sonst einen Pfeil in die Mitte malen)
 Environment=XCURSOR_PATH=/opt/notdienst/system/cursor XCURSOR_THEME=unsichtbar XCURSOR_SIZE=24
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 30); do /usr/bin/curl -fs http://127.0.0.1/api/health >/dev/null && exit 0; sleep 1; done; exit 0'
+# Ton auch, wenn der Fernseher keine Gerätedaten liefert (+ = als root, - = Fehler stören nicht)
+ExecStartPre=-+/usr/bin/python3 /opt/notdienst/system/hdmi-ton.py
 # Startbild stehen lassen, bis der Browser das erste Bild zeichnet (+ = als root)
 ExecStartPre=-+/usr/bin/plymouth quit --retain-splash
 # kiosk-start.sh stellt den Bildtakt ein (30 Hz, siehe dort) und startet dann Chromium

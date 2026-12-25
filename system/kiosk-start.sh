@@ -20,4 +20,8 @@ bildtakt() {
   done
 }
 ( sleep 2; while :; do bildtakt; sleep 60; done ) &
-exec /usr/bin/chromium "$@"
+# AirPlay-Empfang: wartet auf Aufträge von der Seite „Kurz etwas zeigen“ (siehe notdienst/airplay.py)
+( while :; do PYTHONPATH=/opt/notdienst PYTHONUNBUFFERED=1 python3 -m notdienst.airplay; sleep 5; done ) &
+# Ton von Videos über HDMI statt über die Klinkenbuchse
+TON=$(sed -nE 's/.*\[(vc4hdmi0?) *\].*/\1/p' /proc/asound/cards 2>/dev/null | head -1)
+exec /usr/bin/chromium ${TON:+--alsa-output-device=default:CARD=$TON} "$@"

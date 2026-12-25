@@ -69,3 +69,22 @@ def als_text(ot):
                  if von and bis]
         out[d] = " · ".join(teile)
     return out
+
+
+def offen_bis(ot, now):
+    """Ende der laufenden Öffnungsspanne als datetime, oder None, wenn gerade geschlossen ist.
+    Sind gar keine Zeiten eingetragen, gilt 08:00 bis 20:00 Uhr."""
+    tage = (ot or leer())["days"]
+    lunch = (ot or {}).get("lunch")
+
+    def spannen(t):
+        return [] if t["closed"] else [s for s in [t["a"]] + ([t["b"]] if lunch else []) if all(s)]
+    if not any(spannen(t) or t["closed"] for t in tage.values()):
+        heute = [["08:00", "20:00"]]
+    else:
+        heute = spannen(tage[WEEKDAYS[now.weekday()]])
+    jetzt = now.strftime("%H:%M")
+    for von, bis in heute:
+        if von <= jetzt < bis:
+            return now.replace(hour=int(bis[:2]), minute=int(bis[3:]), second=0, microsecond=0)
+    return None

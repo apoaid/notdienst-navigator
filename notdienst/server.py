@@ -2,7 +2,7 @@
 
   /anzeige          Bildschirm im Schaufenster (Kiosk-Browser)
   /einrichtung      Einrichtungsseite (Handy über Access Point oder im Apotheken-Netz)
-  /api/...          Daten für beide Seiten
+  /api/...          Daten für alle Seiten
 Alle unbekannten Adressen -> Umleitung auf /einrichtung (Captive Portal).
 """
 import datetime as dt
@@ -26,6 +26,7 @@ from . import qr
 from . import melder
 from . import oeffnung
 from . import spende
+from .zeigen import Zeigen, Fehler, DAUERN, AIRPLAY_DAUERN
 from .version import version, brand
 from . import version as versionen
 
@@ -83,6 +84,7 @@ class App:
         self.cfg_lock = threading.Lock()
         self.dienste = Dienste()
         self.maps = MapRenderer(config.GEO_DB)
+        self.zeigen = Zeigen()
         self.map_cache = {}  # key -> svg
         self.started = time.time()
 
@@ -94,6 +96,22 @@ class App:
         with self.cfg_lock:
             config.save(cfg)
             self.cfg = cfg
+
+    def airplay_name(self):
+        # zweites Gerät im selben Netz (notdienst-2): Nummer in den AirPlay-Namen übernehmen
+        nr = re.search(r"-(\d+)\.local", self.net().get("lan_name") or "")
+        return "Notdienst-Fernseher" + (f" {nr[1]}" if nr else "")
+
+    def zeigen_takt(self):
+        """Abgelaufenes beenden und den AirPlay-Dauerbetrieb den Öffnungszeiten nachführen."""
+        cfg = self.cfg
+        self.zeigen.aufraeumen()
+        self.zeigen.airplay_dauer(cfg["configured"] and cfg.get("airplay") == "dauer", oeffnungszeiten(cfg),
+                                  self.airplay_name(), cfg.get("airplay_ton", True))
+
+    def zeigen_stand(self):
+        cfg = self.cfg
+        return self.zeigen.stand(oeffnungszeiten(cfg), cfg.get("airplay"), cfg.get("airplay_ton", True))
 
     def net(self):
         return config.read_json(config.NET_STATUS, {}) or {}
@@ -220,6 +238,48 @@ class Handler(http.server.BaseHTTPRequestHandler):
         SESSIONS[tok] = time.time() + SESSION_TTL
         return {"Set-Cookie": f"nd_session={tok}; HttpOnly; SameSite=Strict; Path=/"}
 
+    def lokal(self):
+        """Anfrage kommt vom Gerät selbst (Kiosk-Browser, airplay.py)."""
+        return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+
+    def datei_senden(self, pfad, ctype):
+        """Datei in Stücken senden, mit Range (Videos brauchen das zum Abspielen und Wiederholen)."""
+        try:
+            f = open(pfad, "rb")
+        except OSError:
+            return self.send(404, {"error": "nicht gefunden"})
+        with f:
+            groesse = os.fstat(f.fileno()).st_size
+            von, bis, code = 0, groesse - 1, 200
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+            if m and (m[1] or m[2]):
+                if m[1]:
+                    von, bis = int(m[1]), min(int(m[2]) if m[2] else groesse - 1, groesse - 1)
+                else:
+                    von = max(0, groesse - int(m[2]))
+                if von > bis:
+                    return self.send(416, "", ctype, {"Content-Range": f"bytes */{groesse}"})
+                code = 206
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(bis - von + 1))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {von}-{bis}/{groesse}")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            f.seek(von)
+            offen = bis - von + 1
+            try:
+                while offen and (stueck := f.read(min(offen, 256 * 1024))):
+                    self.wfile.write(stueck)
+                    offen -= len(stueck)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True   # Browser hat abgebrochen (z. B. Sprung im Video)
+
     def static(self, name, ctype):
         path = os.path.join(WEB, name)
         try:
@@ -247,6 +307,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.static("anzeige.html", "text/html; charset=utf-8")
         if p == "/einrichtung":
             return self.static("einrichtung.html", "text/html; charset=utf-8")
+        if p == "/api/zeigen-stand":
+            return self.send(200, APP.zeigen.fernseher(mit_code=self.lokal()))
+        if p.startswith("/api/zeigen-datei/"):
+            teile = p.split("/")
+            pfad, ctype = APP.zeigen.pfad(teile[3], teile[4]) if len(teile) == 5 else (None, None)
+            return self.datei_senden(pfad, ctype) if pfad else self.send(404, {"error": "nicht gefunden"})
+        if p == "/api/zeigen":
+            if not self.authed():
+                return self.send(401, {"login": True})
+            return self.send(200, {"configured": APP.cfg["configured"], **APP.zeigen_stand()})
         if p.startswith("/static/"):
             name = os.path.basename(p)
             ext = name.rsplit(".", 1)[-1]
@@ -340,8 +410,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             time.sleep(1.5)  # Raten bremsen
             return self.send(403, {"error": "Passwort falsch"})
 
+        if p in ("/api/zeigen-fehler", "/api/airplay-status"):   # nur vom Gerät selbst
+            data = self.body_json()
+            if not self.lokal():
+                return self.send(403, {"error": "nicht erlaubt"})
+            if p == "/api/zeigen-fehler":
+                APP.zeigen.fehler_melden(data.get("id"))
+            else:
+                APP.zeigen.airplay_melden(data)
+            return self.send(200, {"ok": True})
+
         if not self.authed():
+            self.close_connection = True   # Inhalt der Anfrage wurde nicht gelesen
             return self.send(401, {"login": True})
+
+        if p in ("/api/zeigen-text", "/api/zeigen-datei", "/api/zeigen-ende", "/api/airplay",
+                 "/api/airplay-einstellung"):
+            return self.zeigen_post(p)
 
         if p == "/api/einrichtung":
             data = self.body_json()
@@ -507,6 +592,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.send(404, {"error": "unbekannt"})
 
 
+    def zeigen_post(self, p):
+        z, cfg = APP.zeigen, APP.cfg
+        ot = oeffnungszeiten(cfg)
+        try:
+            if p == "/api/zeigen-datei":
+                # Erst alles prüfen, was ohne die Datei geht; wird abgelehnt, bleibt sie ungelesen
+                self.close_connection = True
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                minuten = int((q.get("minuten") or ["0"])[0])
+                if not cfg["configured"]:
+                    raise Fehler("Bitte zuerst das Gerät einrichten.")
+                an = lambda k: q.get(k) == ["1"]
+                z.ende(ot, minuten, DAUERN)
+                self.connection.settimeout(30)   # Handy mittendrin weg: nicht ewig warten
+                z.datei(self.rfile, int(self.headers.get("Content-Length") or 0),
+                        lambda: z.ende(ot, minuten, DAUERN), an("wechsel"), an("ton"))
+            else:
+                data = self.body_json()
+                if p == "/api/zeigen-ende":
+                    z.beenden()
+                    z.airplay_aus()          # im Dauerbetrieb nur die Verbindung trennen:
+                    APP.zeigen_takt()        # der Empfänger startet gleich neu, mit neuem Code
+                elif not cfg["configured"]:
+                    raise Fehler("Bitte zuerst das Gerät einrichten.")
+                elif p == "/api/zeigen-text":
+                    z.text(data.get("text"), z.ende(ot, data.get("minuten"), DAUERN), data.get("wechsel"))
+                elif p == "/api/airplay-einstellung":
+                    cfg = config.load()
+                    if data.get("modus") in ("knopf", "dauer"):
+                        cfg["airplay"] = data["modus"]
+                    if "ton" in data:
+                        cfg["airplay_ton"] = bool(data["ton"])
+                    APP.save_cfg(cfg)
+                    APP.zeigen_takt()
+                elif cfg.get("airplay") == "dauer":
+                    raise Fehler("AirPlay ist schon dauerhaft eingeschaltet.")
+                else:
+                    z.airplay_an(z.ende(ot, data.get("minuten"), AIRPLAY_DAUERN), APP.airplay_name(),
+                                 cfg.get("airplay_ton", True))
+        except Fehler as e:
+            return self.send(400, {"errors": [str(e)]})
+        except ValueError:
+            return self.send(400, {"errors": ["Ungültige Anfrage."]})
+        return self.send(200, {"ok": True, "configured": cfg["configured"], **APP.zeigen_stand()})
+
+
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -550,6 +681,10 @@ def main():
                 APP.reload_cfg()
         except OSError:
             pass
+        try:
+            APP.zeigen_takt()
+        except Exception as e:
+            log.warning("Zeigen: %s", e)
         time.sleep(10)
 
 

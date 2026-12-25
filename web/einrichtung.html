@@ -87,6 +87,17 @@
   .fenster h3 { font-size: 16px; margin: 16px 0 4px; }
   .fenster p { margin: 0 0 8px; }
   .fenster button { display: block; width: 100%; margin-top: 12px; }
+  #zeigen { background: #fff; border-left: 6px solid var(--rot); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #zeigen > summary { margin: 0; color: inherit; font-size: 19px; font-weight: 700; }
+  #zeigen > summary small { display: block; font-size: 14px; font-weight: 400; color: var(--grau); }
+  #zeigen h3 { font-size: 17px; margin: 22px 0 4px; }
+  #zeigen button { width: 100%; }
+  #zeigen textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #ccc; border-radius: 9px; }
+  #zeigen progress { width: 100%; height: 14px; margin-top: 12px; accent-color: var(--rot); }
+  #z-laeuft { border: 2px solid var(--ok); border-radius: 10px; padding: 14px; margin-top: 12px; }
+  #z-laeuft h3 { margin-top: 0; } #z-laeuft ol { padding-left: 22px; margin: 8px 0; }
+  .z-pin { font-size: 44px; font-weight: 700; letter-spacing: 10px; text-align: center; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -104,6 +115,62 @@
 </section>
 
 <div id="formular" hidden>
+  <details id="zeigen" hidden>
+    <summary>Kurz etwas zeigen<small>Bild, Text, Video oder iPhone auf den Fernseher bringen</small></summary>
+    <div id="z-msg" role="status"></div>
+    <p id="z-sperre" class="tipp" hidden></p>
+
+    <div id="z-laeuft" hidden>
+      <h3 id="z-titel"></h3>
+      <div id="z-airplay" hidden>
+        <ol><li>iPhone oder iPad ins WLAN der Apotheke bringen</li>
+          <li>Kontrollzentrum öffnen, <b>Bildschirmsynchronisierung</b> antippen</li>
+          <li><b class="z-name"></b> wählen und diese PIN eingeben:</li></ol>
+        <div class="z-pin" id="z-pin"></div>
+      </div>
+      <p id="z-text"></p>
+      <button id="z-ende" type="button">Jetzt beenden</button>
+    </div>
+
+    <div id="z-auswahl">
+      <h3>Bild, PDF, Video oder Text</h3>
+      <label for="z-minuten">Wie lange?</label>
+      <select id="z-minuten"></select>
+      <label class="haken" style="margin-top:12px"><input type="checkbox" id="z-wechsel"> Mit dem Notdienst abwechseln</label>
+      <p class="erklaer">Alle 20 Sekunden wechselt das Bild zwischen Ihrem Inhalt und den Notdienst-Apotheken.</p>
+      <label class="haken" style="margin-top:12px"><input type="checkbox" id="z-ton"> Videos mit Ton abspielen</label>
+      <input type="file" id="z-datei" accept="image/*,application/pdf,video/mp4,video/quicktime,video/webm" hidden>
+      <button id="z-datei-btn" type="button">Foto, PDF oder Video auswählen …</button>
+      <p class="hinweis">Erscheint sofort auf dem Fernseher. Von PDFs werden bis zu 10 Seiten nacheinander gezeigt.
+        Videos laufen in Schleife (höchstens 150 MB).</p>
+      <progress id="z-balken" max="1" value="0" hidden></progress>
+      <label for="z-eingabe">Oder ein kurzer Text</label>
+      <textarea id="z-eingabe" rows="3" placeholder="z. B. Bin in 10 Minuten zurück"></textarea>
+      <button id="z-text-btn" type="button">Text zeigen</button>
+    </div>
+
+    <h3>iPhone, iPad oder Mac spiegeln (AirPlay)</h3>
+    <p id="z-a-fehlt" class="tipp" hidden>Wird beim nächsten nächtlichen Update des Geräts nachgerüstet.</p>
+    <div id="z-a-knopf">
+      <label for="z-a-minuten">Wie lange?</label>
+      <select id="z-a-minuten"></select>
+      <button id="z-a-btn" type="button">AirPlay einschalten</button>
+    </div>
+    <div id="z-a-dauer" class="meldung ok" hidden></div>
+    <button id="z-a-trennen" class="zweit" type="button" hidden>Spiegelung jetzt beenden</button>
+    <div class="versionen">
+      <label class="v"><input type="radio" name="z-modus" value="knopf"><span>Nur auf Knopfdruck
+        <span class="neu">Sie schalten AirPlay hier ein. Die PIN sehen nur Sie auf dem Handy.</span></span></label>
+      <label class="v"><input type="radio" name="z-modus" value="dauer"><span>Während der Öffnungszeiten immer bereit
+        <span class="neu">Einfach am iPhone „Notdienst-Fernseher“ wählen. Der Fernseher zeigt dann einen Code, jedes
+          Mal einen neuen. Wer in Ihrem WLAN ist und den Fernseher sieht, kann also etwas zeigen. Wählen Sie das nicht,
+          wenn Kunden Ihr WLAN mitbenutzen.</span></span></label>
+    </div>
+    <label class="haken" style="margin-top:8px"><input type="checkbox" id="z-a-ton"> Ton beim Spiegeln übertragen</label>
+    <p class="hinweis"><b>Achtung:</b> Beim Spiegeln ist im Schaufenster alles zu sehen, was auf dem iPhone erscheint,
+      auch eingehende Nachrichten. Schalten Sie vorher am besten „Nicht stören“ ein.</p>
+  </details>
+
   <section>
     <h2>Zustand</h2>
     <dl class="status" id="status"></dl>
@@ -123,7 +190,7 @@
     <input id="phone" inputmode="tel" placeholder="0681/12 34 56">
     <button class="zweit" id="ort-btn">Standort prüfen</button>
     <div id="ort-msg"></div>
-    <details><summary>Standort von Hand eingeben (nur falls nötig)</summary>
+    <details id="hand-ort"><summary>Standort von Hand eingeben (nur falls nötig)</summary>
       <div class="zeile" style="grid-template-columns:1fr 1fr">
         <div><label for="lat">Breite</label><input id="lat" inputmode="decimal" placeholder="49.24407"></div>
         <div><label for="lon">Länge</label><input id="lon" inputmode="decimal" placeholder="6.86883"></div>
@@ -409,6 +476,8 @@ async function laden() {
   versionStand(d.versionsstand);
   spendeStand(d.spende);
   $("#formular").hidden = false;
+  $("#zeigen").hidden = !d.configured;
+  if (d.configured) zLaden();
   const p = d.pharmacy;
   for (const k of ["name", "street", "plz", "city", "phone"]) $("#" + k).value = p[k] || "";
   if (p.lat != null) { $("#lat").value = p.lat.toFixed(6); $("#lon").value = p.lon.toFixed(6); }
@@ -438,7 +507,7 @@ $("#speichern").onclick = async () => {
   if (pw1 && !await fensterPasswort()) return;
   const zeiten = zeitenLesen();
   const lat = parseFloat($("#lat").value.replace(",", ".")), lon = parseFloat($("#lon").value.replace(",", "."));
-  const handOrt = $("details").open && !isNaN(lat) && !isNaN(lon);
+  const handOrt = $("#hand-ort").open && !isNaN(lat) && !isNaN(lon);
   const daten = {
     pharmacy: {name: $("#name").value, street: $("#street").value, plz: $("#plz").value, city: $("#city").value, phone: $("#phone").value},
     opening_times: zeiten, footer: $("#footer").value, burnin: $("#burnin").checked, password: pw1,
@@ -507,15 +576,18 @@ function logoStand(url) {
   $("#logo-btn").textContent = url ? "Anderes Logo auswählen …" : "Logo auswählen …";
 }
 $("#logo-btn").onclick = () => $("#logo-datei").click();
-function verkleinern(datei) {   // große Fotos auf dem Handy verkleinern (PNG, Transparenz bleibt)
+// Große Fotos auf dem Handy verkleinern. Als PNG bleibt Transparenz erhalten, JPEG bekommt weißen Grund.
+function verkleinern(datei, max = 1200, typ = "image/png") {
   return new Promise((ok, fehler) => {
     const img = new Image();
     img.onload = () => {
-      const f = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => b ? ok(b) : fehler(), "image/png");
+      const x = c.getContext("2d");
+      if (typ === "image/jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+      x.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : fehler(), typ, .9);
       URL.revokeObjectURL(img.src);
     };
     img.onerror = fehler;
@@ -694,6 +766,87 @@ $("#mail-aus").onclick = async () => {
   const r = await api("/api/email", {abschalten: true}).catch(() => ({}));
   if (r.ok) { meldung("#mail-msg", esc(r.msg), true); laden(); }
 };
+
+// ---------- Kurz etwas zeigen ----------
+let Z = null, Z_LAEDT = false, Z_OFFEN = null;
+function zZeige(d) {
+  Z = d;
+  const a = d.aktiv, p = d.airplay, dauer = p.modus === "dauer", knopfAn = p.an && !dauer;
+  const neu = a ? a.id : knopfAn ? p.pin : null;   // läuft etwas, einmal aufklappen; zuklappen bleibt möglich
+  if (neu && neu !== Z_OFFEN) $("#zeigen").open = true;
+  Z_OFFEN = neu;
+  $("#z-sperre").hidden = d.erlaubt; $("#z-sperre").textContent = d.sperre;
+  $("#z-laeuft").hidden = !a && !knopfAn;
+  $("#z-airplay").hidden = !knopfAn;
+  document.querySelectorAll(".z-name").forEach(n => n.textContent = `„${p.name || "Notdienst-Fernseher"}“`);
+  if (knopfAn) {
+    $("#z-titel").textContent = `AirPlay ist an, bis ${p.bis} Uhr`;
+    $("#z-pin").textContent = p.pin;
+    $("#z-text").textContent = p.fehler || (p.laeuft ? "" : "Der Empfang startet, bitte kurz warten …");
+  } else if (a) {
+    $("#z-titel").textContent = `Auf dem Fernseher, bis ${a.bis} Uhr` + (a.wechsel ? ", im Wechsel mit dem Notdienst" : "");
+    $("#z-text").textContent = a.typ === "text" ? `„${a.text}“` : a.typ === "video" ? "Ihr Video"
+      : a.dateien.length > 1 ? `Ihr PDF (${a.dateien.length} Seiten)` : "Ihr Bild";
+  }
+  $("#z-auswahl").hidden = !d.erlaubt;
+  const wahl = (el, dauern) => { if (!el.options.length) dauern.forEach(m => el.add(new Option(`${m} Minuten`, m, m === 10, m === 10))); };
+  wahl($("#z-minuten"), d.dauern); wahl($("#z-a-minuten"), d.airplay_dauern);
+  $("#z-eingabe").maxLength = d.text_max;
+  $("#z-a-fehlt").hidden = p.vorhanden;
+  $("#z-a-knopf").hidden = !p.vorhanden || dauer || knopfAn || !d.erlaubt;
+  $("#z-a-dauer").hidden = !p.vorhanden || !dauer;
+  $("#z-a-dauer").className = "meldung " + (p.fehler ? "fehler" : "ok");
+  $("#z-a-dauer").textContent = p.fehler || (!p.an ? "Bereit, sobald Ihre Apotheke wieder geöffnet hat."
+    : p.code ? `Ein Handy möchte sich verbinden. Der Code ist ${p.code}.` : `Bereit bis ${p.bis} Uhr. Am iPhone „${p.name}“ wählen.`);
+  $("#z-a-trennen").hidden = !(dauer && p.an);
+  document.querySelectorAll('input[name="z-modus"]').forEach(i => i.checked = i.value === p.modus);
+  $("#z-a-ton").checked = p.ton;
+  if (d.fehler) meldung("#z-msg", esc(d.fehler), false);
+}
+async function zLaden() { const d = await api("/api/zeigen").catch(() => ({})); if (d.dauern) zZeige(d); return d; }
+function zErgebnis(r, text) {
+  if (r.ok) { zZeige(r); meldung("#z-msg", esc(text), true); }
+  else if (r.status !== 401) meldung("#z-msg", (r.errors || ["Das Gerät ist nicht erreichbar. Sind Sie im richtigen WLAN?"]).map(esc).join("<br>"), false);
+  $("#zeigen").scrollIntoView({behavior: "smooth"});
+}
+const zSende = async (pfad, daten, text) => {
+  let r;
+  try { r = await api(pfad, daten); } catch (e) { r = e.message === "login" ? {status: 401} : {}; }
+  zErgebnis(r, text);
+};
+$("#z-ende").onclick = () => zSende("/api/zeigen-ende", {}, "Beendet. Der Fernseher zeigt wieder den Notdienst.");
+$("#z-a-trennen").onclick = () => zSende("/api/zeigen-ende", {}, "Beendet. AirPlay ist in ein paar Sekunden wieder bereit.");
+$("#z-text-btn").onclick = () => zSende("/api/zeigen-text",
+  {text: $("#z-eingabe").value, minuten: +$("#z-minuten").value, wechsel: $("#z-wechsel").checked}, "Der Text erscheint in wenigen Sekunden.");
+$("#z-a-btn").onclick = () => zSende("/api/airplay", {minuten: +$("#z-a-minuten").value}, "AirPlay wird eingeschaltet.");
+document.querySelectorAll('input[name="z-modus"]').forEach(i => i.onchange = () =>
+  zSende("/api/airplay-einstellung", {modus: i.value}, "Einstellung übernommen."));
+$("#z-a-ton").onchange = () => zSende("/api/airplay-einstellung", {ton: $("#z-a-ton").checked}, "Einstellung übernommen.");
+$("#z-datei-btn").onclick = () => $("#z-datei").click();
+$("#z-datei").onchange = async () => {
+  let datei = $("#z-datei").files[0];
+  $("#z-datei").value = "";
+  if (!datei) return;
+  const nein = t => meldung("#z-msg", t, false);
+  const art = /^image\//.test(datei.type) ? "bild" : /^video\//.test(datei.type) ? "video" : "pdf";
+  if (art === "bild") {
+    try { datei = await verkleinern(datei, 1920, "image/jpeg"); } catch (e) { return nein("Dieses Bild kann nicht gelesen werden."); }
+  }
+  if (datei.size > Z.max[art]) return nein(`Die Datei ist zu groß (höchstens ${Math.round(Z.max[art] / 1048576)} MB).`);
+  // Vorher nachfragen, ob Anmeldung und Öffnungszeit noch gelten: spart ein vergebliches Hochladen
+  const d = await zLaden();
+  if (!d.erlaubt) return;
+  meldung("#z-msg", "");
+  const x = new XMLHttpRequest(), b = $("#z-balken"), knopf = $("#z-datei-btn"), alt = knopf.textContent;
+  const fertig = r => { Z_LAEDT = false; b.hidden = true; knopf.disabled = false; knopf.textContent = alt; zErgebnis(r, "Erscheint in wenigen Sekunden auf dem Fernseher."); };
+  Z_LAEDT = true; b.value = 0; b.hidden = false; knopf.disabled = true; knopf.textContent = "Wird übertragen …";
+  x.upload.onprogress = e => { b.value = e.loaded / e.total; if (e.loaded === e.total) knopf.textContent = "Wird vorbereitet …"; };
+  x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status === 401) zeigeLogin(); fertig({status: x.status, ...r}); };
+  x.onerror = () => fertig({errors: ["Die Übertragung wurde unterbrochen. Bitte noch einmal versuchen."]});
+  x.open("POST", `/api/zeigen-datei?minuten=${$("#z-minuten").value}&wechsel=${+$("#z-wechsel").checked}&ton=${+$("#z-ton").checked}`);
+  x.send(datei);
+};
+setInterval(() => { if ($("#zeigen").open && !$("#zeigen").hidden && !$("#formular").hidden && !Z_LAEDT && !document.hidden) zLaden(); }, 3000);
 
 fetch("/api/version").then(r => r.json()).then(fusszeile).catch(() => {});
 laden();

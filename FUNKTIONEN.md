@@ -23,6 +23,22 @@
 - Passt sich an jede Fernsehergröße an (für Full HD 1920×1080 gestaltet)
 - Ersatzanzeige mit der bundesweiten Notdienst-Nummer, falls gar keine Daten vorliegen
 
+## Kurz etwas zeigen
+- Aufklappmenü ganz oben in den Einstellungen (`http://notdienst.local`): Foto, PDF (bis 10 Seiten),
+  Video (MP4, auf Wunsch mit Ton) oder ein kurzer Text erscheint für 2 bis 60 Minuten auf dem
+  Fernseher, von jedem Handy oder PC aus
+- **Abwechseln mit dem Notdienst** (wählbar): alle 20 Sekunden im Wechsel
+- **AirPlay**: Bildschirm von iPhone, iPad oder Mac spiegeln, mit Ton (abschaltbar). Zwei Arten:
+  - **auf Knopfdruck** für 10 bis 30 Minuten, die PIN steht nur auf dem Handy (Voreinstellung)
+  - **in den Öffnungszeiten immer bereit**: Der Fernseher zeigt bei jeder Anfrage einen neuen Code
+- **Der Notdienst kommt immer von selbst zurück**: nach Ablauf der Zeit, bei Geschäftsschluss, nach
+  einem Neustart und auch, wenn das Programm im Hintergrund ausfällt. Eine Spiegelung endet
+  spätestens nach 60 Minuten.
+- Geht nur **während der eingetragenen Öffnungszeiten** (auch nicht in der Mittagspause; ohne
+  eingetragene Zeiten von 08:00 bis 20:00 Uhr)
+- **Ton über HDMI** auch dann, wenn der Fernseher dem Gerät keine Daten über sich liefert
+- Google Cast (Chromecast) geht nicht: Es verlangt Empfänger mit einem Zertifikat von Google
+
 ## Notdienstdaten
 - Quelle: apothekennotdienste-saarland.de (offizielle Notdienstplanung)
 - **Einmal täglich** neu geladen, zu einer **festen Zufallszeit je Gerät zwischen 05:00 und
